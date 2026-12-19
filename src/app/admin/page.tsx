@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/api-client";
@@ -29,6 +29,41 @@ interface AdminOverview {
   };
 }
 
+interface AdminAnalytics {
+  orders: {
+    total: number;
+    delivered: number;
+    pending: number;
+    paid: number;
+  };
+  revenue: number;
+}
+
+interface TransactionCustomer {
+  name?: string;
+  email?: string;
+}
+
+interface AdminTransaction {
+  _id: string;
+  orderNumber: string;
+  transactionId?: string | null;
+  paymentMethod: "cod" | "sslcommerz";
+  paymentStatus: "pending" | "paid" | "failed" | "refunded";
+  totalAmount: number;
+  createdAt?: string;
+  customerId: TransactionCustomer | string | null;
+}
+
+interface TransactionsResponse {
+  transactions: AdminTransaction[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+}
 interface Manager {
   _id: string;
   name: string;
@@ -90,6 +125,18 @@ function statusClass(status?: string) {
   return "bg-amber-100 text-amber-800";
 }
 
+const formatAdminMoney = (amount: number) =>
+  `৳${Number(amount || 0).toLocaleString("en-BD", {
+    maximumFractionDigits: 2
+  })}`;
+
+const paymentStatusClass = (status: string) => {
+  if (status === "paid") return "bg-green-100 text-green-800";
+  if (status === "failed" || status === "refunded") {
+    return "bg-red-100 text-red-800";
+  }
+  return "bg-amber-100 text-amber-800";
+};
 export default function AdminDashboardPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -138,6 +185,51 @@ export default function AdminDashboardPage() {
       const response = await apiRequest<ManagersResponse>(
         "admin/managers?page=1&limit=100"
       );
+      return response.data;
+    },
+    enabled: isAdmin,
+    retry: false
+  });
+  const [transactionPage, setTransactionPage] = useState(1);
+  const [transactionStatus, setTransactionStatus] = useState("");
+  const [transactionMethod, setTransactionMethod] = useState("");
+  const [transactionSearch, setTransactionSearch] = useState("");
+
+  const analyticsQuery = useQuery({
+    queryKey: ["admin", "analytics"],
+    queryFn: async () => {
+      const response = await apiRequest<AdminAnalytics>("admin/analytics");
+      return response.data;
+    },
+    enabled: isAdmin,
+    retry: false
+  });
+
+  const transactionsQuery = useQuery({
+    queryKey: [
+      "admin",
+      "transactions",
+      transactionPage,
+      transactionStatus,
+      transactionMethod,
+      transactionSearch
+    ],
+    queryFn: async () => {
+      const params = new URLSearchParams({
+        page: String(transactionPage),
+        limit: "10"
+      });
+
+      if (transactionStatus) params.set("status", transactionStatus);
+      if (transactionMethod) params.set("method", transactionMethod);
+      if (transactionSearch.trim()) {
+        params.set("search", transactionSearch.trim());
+      }
+
+      const response = await apiRequest<TransactionsResponse>(
+        `admin/transactions?${params.toString()}`
+      );
+
       return response.data;
     },
     enabled: isAdmin,
@@ -284,7 +376,205 @@ export default function AdminDashboardPage() {
           </>
         ) : null}
 
-        <section className="mt-8">
+                <section className="mt-8">
+          <div className="mb-4">
+            <h2 className="text-xl font-bold text-[#173b29]">
+              Order Analytics & Revenue
+            </h2>
+            <p className="mt-1 text-sm text-gray-500">
+              Marketplace orders and successfully paid revenue.
+            </p>
+          </div>
+
+          {analyticsQuery.isLoading ? (
+            <div className={cardClass}>Loading order analytics...</div>
+          ) : analyticsQuery.isError ? (
+            <div className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
+              Could not load order analytics. Please refresh.
+            </div>
+          ) : analyticsQuery.data ? (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+              <StatCard title="Total Orders" value={analyticsQuery.data.orders.total} description="All marketplace orders" />
+              <StatCard title="Delivered Orders" value={analyticsQuery.data.orders.delivered} description="Fully delivered orders" />
+              <StatCard title="Pending Orders" value={analyticsQuery.data.orders.pending} description="Orders awaiting confirmation" />
+              <StatCard title="Paid Orders" value={analyticsQuery.data.orders.paid} description="Orders with verified payment" />
+              <div className={cardClass}>
+                <p className="text-sm font-medium text-gray-500">Successful Revenue</p>
+                <p className="mt-3 text-2xl font-bold text-[#24583d]">
+                  {formatAdminMoney(analyticsQuery.data.revenue)}
+                </p>
+                <p className="mt-2 text-xs text-gray-500">Paid orders only</p>
+              </div>
+            </div>
+          ) : null}
+        </section>
+
+        <section className="mt-10">
+          <div className="mb-4">
+            <h2 className="text-xl font-bold text-[#173b29]">
+              Payment Transactions
+            </h2>
+            <p className="mt-1 text-sm text-gray-500">
+              Search orders and filter payment records.
+            </p>
+          </div>
+
+          <div className={`${cardClass} mb-4`}>
+            <div className="grid gap-3 md:grid-cols-3">
+              <input
+                type="search"
+                value={transactionSearch}
+                onChange={(event) => {
+                  setTransactionSearch(event.target.value);
+                  setTransactionPage(1);
+                }}
+                placeholder="Search order number or transaction ID"
+                aria-label="Search transactions"
+                className="w-full rounded-lg border border-[#dce5d9] px-3 py-2 text-sm outline-none focus:border-[#24583d]"
+              />
+
+              <select
+                value={transactionStatus}
+                onChange={(event) => {
+                  setTransactionStatus(event.target.value);
+                  setTransactionPage(1);
+                }}
+                aria-label="Filter payment status"
+                className="w-full rounded-lg border border-[#dce5d9] bg-white px-3 py-2 text-sm"
+              >
+                <option value="">All payment statuses</option>
+                <option value="pending">Pending</option>
+                <option value="paid">Paid</option>
+                <option value="failed">Failed</option>
+                <option value="refunded">Refunded</option>
+              </select>
+
+              <select
+                value={transactionMethod}
+                onChange={(event) => {
+                  setTransactionMethod(event.target.value);
+                  setTransactionPage(1);
+                }}
+                aria-label="Filter payment method"
+                className="w-full rounded-lg border border-[#dce5d9] bg-white px-3 py-2 text-sm"
+              >
+                <option value="">All payment methods</option>
+                <option value="cod">Cash on Delivery</option>
+                <option value="sslcommerz">SSLCommerz</option>
+              </select>
+            </div>
+          </div>
+
+          {transactionsQuery.isLoading ? (
+            <div className={cardClass}>Loading transactions...</div>
+          ) : transactionsQuery.isError ? (
+            <div className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
+              Could not load transactions. Please refresh.
+            </div>
+          ) : (transactionsQuery.data?.transactions ?? []).length === 0 ? (
+            <div className={`${cardClass} py-10 text-center`}>
+              <p className="font-semibold text-[#24583d]">No transactions found</p>
+              <p className="mt-2 text-sm text-gray-500">
+                Try changing your filters or search term.
+              </p>
+            </div>
+          ) : (
+            <div className="overflow-hidden rounded-2xl border border-[#e9ede7] bg-white">
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[850px] text-left text-sm">
+                  <thead className="bg-[#f1f5ef] text-xs uppercase tracking-wide text-gray-600">
+                    <tr>
+                      <th className="px-5 py-4">Order</th>
+                      <th className="px-5 py-4">Customer</th>
+                      <th className="px-5 py-4">Transaction ID</th>
+                      <th className="px-5 py-4">Method</th>
+                      <th className="px-5 py-4">Amount</th>
+                      <th className="px-5 py-4">Payment</th>
+                      <th className="px-5 py-4">Date</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#e9ede7]">
+                    {(transactionsQuery.data?.transactions ?? []).map((transaction) => {
+                      const customer =
+                        typeof transaction.customerId === "object" &&
+                        transaction.customerId
+                          ? transaction.customerId
+                          : null;
+
+                      return (
+                        <tr key={transaction._id}>
+                          <td className="px-5 py-4 font-semibold text-gray-800">
+                            {transaction.orderNumber}
+                          </td>
+                          <td className="px-5 py-4">
+                            <p className="font-medium text-gray-800">
+                              {customer?.name ?? "Customer"}
+                            </p>
+                            <p className="mt-1 text-xs text-gray-500">
+                              {customer?.email ?? "—"}
+                            </p>
+                          </td>
+                          <td className="px-5 py-4 text-xs text-gray-600">
+                            {transaction.transactionId || "—"}
+                          </td>
+                          <td className="px-5 py-4 text-gray-700">
+                            {transaction.paymentMethod === "sslcommerz"
+                              ? "SSLCommerz"
+                              : "Cash on Delivery"}
+                          </td>
+                          <td className="px-5 py-4 font-semibold text-gray-800">
+                            {formatAdminMoney(transaction.totalAmount)}
+                          </td>
+                          <td className="px-5 py-4">
+                            <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${paymentStatusClass(transaction.paymentStatus)}`}>
+                              {transaction.paymentStatus}
+                            </span>
+                          </td>
+                          <td className="px-5 py-4 text-gray-600">
+                            {transaction.createdAt
+                              ? new Date(transaction.createdAt).toLocaleDateString()
+                              : "—"}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#e9ede7] px-5 py-4">
+                <p className="text-sm text-gray-500">
+                  {transactionsQuery.data?.pagination.total ?? 0} transaction records
+                </p>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={transactionPage <= 1 || transactionsQuery.isFetching}
+                    onClick={() => setTransactionPage((page) => Math.max(1, page - 1))}
+                    className={`${buttonClass} border border-[#dce5d9] bg-white text-[#24583d]`}
+                  >
+                    Previous
+                  </button>
+                  <span className="text-sm text-gray-600">
+                    Page {transactionsQuery.data?.pagination.page ?? 1} of {Math.max(1, transactionsQuery.data?.pagination.totalPages ?? 1)}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={
+                      transactionPage >= (transactionsQuery.data?.pagination.totalPages ?? 1) ||
+                      transactionsQuery.isFetching
+                    }
+                    onClick={() => setTransactionPage((page) => page + 1)}
+                    className={`${buttonClass} border border-[#dce5d9] bg-white text-[#24583d]`}
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </section>
+<section className="mt-8">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-xl font-bold text-[#173b29]">
@@ -340,7 +630,7 @@ export default function AdminDashboardPage() {
                           <td className="px-5 py-4 text-gray-600">
                             {manager.createdAt
                               ? new Date(manager.createdAt).toLocaleDateString()
-                              : "â€”"}
+                              : "Ã¢â‚¬â€"}
                           </td>
                           <td className="px-5 py-4">
                             <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${statusClass(manager.managerApprovalStatus)}`}>
