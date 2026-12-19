@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
+import { useCartStore } from "@/features/cart/cart-store";
 
 type PaymentStatus = "success" | "review" | "failed" | "cancelled";
 
@@ -42,6 +43,26 @@ export default function PaymentResultPage() {
 
   const orderId = params.get("order") || "";
 
+  useEffect(() => {
+    if (status !== "success") return;
+
+    const clearAfterHydration = () => {
+      useCartStore.getState().clearCart();
+    };
+
+    if (useCartStore.persist.hasHydrated()) {
+      clearAfterHydration();
+      return;
+    }
+
+    const unsubscribe = useCartStore.persist.onFinishHydration(
+      clearAfterHydration,
+    );
+
+    useCartStore.persist.rehydrate();
+    return unsubscribe;
+  }, [status]);
+
   const details: Record<
     PaymentStatus,
     { title: string; message: string }
@@ -81,7 +102,7 @@ export default function PaymentResultPage() {
                 : "bg-red-100 text-red-700"
           }`}
         >
-          {successful ? "âœ“" : status === "review" ? "â€¦" : "!"}
+          {successful ? "&#10003;" : status === "review" ? "..." : "!"}
         </div>
 
         <h1 className="text-2xl font-bold text-gray-900">
@@ -102,10 +123,10 @@ export default function PaymentResultPage() {
         )}
 
         <Link
-          href="/"
+          href="/customer"
           className="mt-7 inline-flex rounded-lg bg-green-700 px-6 py-3 text-sm font-semibold text-white transition hover:bg-green-800"
         >
-          Back to Home
+          Go to Customer Dashboard
         </Link>
       </section>
     </main>

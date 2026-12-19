@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -144,7 +144,6 @@ export default function CheckoutPage() {
         throw new Error("Payment gateway URL was not returned by the server.");
       }
 
-      clearCart();
       window.location.assign(payment.data.gatewayUrl);
     } catch (err) {
       setError(
