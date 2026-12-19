@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Icon } from "@/components/ui/icon";
 import type { Product } from "./home-data";
 
@@ -9,12 +10,22 @@ interface ProductSectionProps {
   onCategoryChange: (category: string) => void;
   search: string;
   onSearchChange: (value: string) => void;
-  cart: Record<number, number>;
-  onAddToCart: (id: number) => void;
+  cart: Record<string, number>;
+  onAddToCart: (id: string) => void;
   onClearFilters: () => void;
+  isLoading?: boolean;
+  error?: string | null;
 }
 
-const filterCategories = ["All", "Vegetables", "Fruits", "Dairy", "Meat & Fish", "Bakery", "Beverages"];
+const filterCategories = [
+  "All",
+  "Vegetables",
+  "Fruits",
+  "Dairy",
+  "Meat & Fish",
+  "Bakery",
+  "Beverages",
+];
 
 export function ProductSection({
   products,
@@ -25,48 +36,137 @@ export function ProductSection({
   cart,
   onAddToCart,
   onClearFilters,
+  isLoading = false,
+  error = null,
 }: ProductSectionProps) {
   return (
     <section className="section products-section" id="products">
       <div className="site-container">
         <div className="section-heading">
-          <div><span className="eyebrow">HANDPICKED FOR YOU</span><h2>Our fresh <span>picks</span></h2><p>Fresh from trusted sources to your table.</p></div>
-          <a href="#products" className="text-link">View all products <Icon name="arrow" size={17} /></a>
+          <div>
+            <span className="eyebrow">HANDPICKED FOR YOU</span>
+            <h2>Our fresh <span>picks</span></h2>
+            <p>Fresh from trusted sources to your table.</p>
+          </div>
+          <a href="#products" className="text-link">
+            View all products <Icon name="arrow" size={17} />
+          </a>
         </div>
+
         <div className="product-toolbar">
           <div className="filter-tabs">
             {filterCategories.map((category) => (
-              <button key={category} className={activeCategory === category ? "filter-tab active" : "filter-tab"} onClick={() => onCategoryChange(category)}>{category}</button>
+              <button
+                key={category}
+                className={activeCategory === category ? "filter-tab active" : "filter-tab"}
+                onClick={() => onCategoryChange(category)}
+              >
+                {category}
+              </button>
             ))}
           </div>
-          <label className="product-search"><Icon name="search" size={17} /><input value={search} onChange={(event) => onSearchChange(event.target.value)} placeholder="Find a product..." /></label>
+          <label className="product-search">
+            <Icon name="search" size={17} />
+            <input
+              value={search}
+              onChange={(event) => onSearchChange(event.target.value)}
+              placeholder="Find a product..."
+            />
+          </label>
         </div>
 
-        {products.length > 0 ? (
+        {isLoading ? (
+          <div className="empty-products" aria-live="polite">
+            <p>Loading fresh products...</p>
+          </div>
+        ) : error ? (
+          <div className="empty-products" role="alert">
+            <h3>Products could not be loaded</h3>
+            <p>{error}</p>
+          </div>
+        ) : products.length > 0 ? (
           <div className="product-grid">
             {products.map((product) => (
               <article className="product-card" key={product.id}>
                 <div className="product-image-wrap">
-                  <div className="product-image" style={{ backgroundImage: `url("${product.image}")` }} />
-                  <span className="product-tag">{product.tag}</span>
-                  <button className="wishlist-button" aria-label={`Add ${product.name} to wishlist`}><Icon name="heart" size={18} /></button>
-                  <button className="quick-add" onClick={() => onAddToCart(product.id)}><Icon name="plus" size={17} /> Quick add</button>
+                  <Link
+                    href={`/products/${encodeURIComponent(String(product.id))}`}
+                    className="product-image-link"
+                    aria-label={`View ${product.name} details`}
+                  >
+                    <div
+                      className="product-image"
+                      style={{ backgroundImage: `url("${product.image}")` }}
+                    />
+                  </Link>
+                  <span className="product-tag">{product.tag || "FRESH"}</span>
+                  <button
+                    className="wishlist-button"
+                    aria-label={`Add ${product.name} to wishlist`}
+                    type="button"
+                  >
+                    <Icon name="heart" size={18} />
+                  </button>
+                  <button
+                    className="quick-add"
+                    onClick={() => onAddToCart(String(product.id))}
+                    type="button"
+                  >
+                    <Icon name="plus" size={17} /> Quick add
+                  </button>
                 </div>
+
                 <div className="product-info">
                   <span className="product-category">{product.category}</span>
                   <h3>{product.name}</h3>
-                  <div className="product-rating"><span>★</span> {product.rating} <small>(Verified quality)</small></div>
                   <div className="product-bottom">
-                    <div><strong>৳{product.price}</strong><del>৳{product.oldPrice}</del><small> / {product.unit}</small></div>
-                    <button className="add-button" onClick={() => onAddToCart(product.id)} aria-label={`Add ${product.name} to cart`}><Icon name="plus" size={20} /></button>
+                    <div>
+                      <strong>৳{product.price}</strong>
+                      {product.oldPrice > product.price ? (
+                        <del>৳{product.oldPrice}</del>
+                      ) : null}
+                      <small> / {product.unit}</small>
+                    </div>
+                    <button
+                      className="add-button"
+                      onClick={() => onAddToCart(String(product.id))}
+                      aria-label={`Add ${product.name} to cart`}
+                      type="button"
+                    >
+                      <Icon name="plus" size={20} />
+                    </button>
                   </div>
-                  {cart[product.id] ? <span className="added-label"><Icon name="check" size={13} /> {cart[product.id]} added to cart</span> : null}
+                  <div className="product-card-actions">
+                    <Link
+                      className="text-link"
+                      href={`/products/${encodeURIComponent(String(product.id))}`}
+                    >
+                      View details <Icon name="arrow" size={15} />
+                    </Link>
+                    {cart[String(product.id)] ? (
+                      <span className="added-label">
+                        <Icon name="check" size={13} />
+                        {cart[String(product.id)]} in cart
+                      </span>
+                    ) : null}
+                  </div>
                 </div>
               </article>
             ))}
           </div>
         ) : (
-          <div className="empty-products"><span>🥬</span><h3>No products found</h3><p>Try another search or choose a different category.</p><button className="primary-button" onClick={onClearFilters}>Clear filters</button></div>
+          <div className="empty-products">
+            <span>🥬</span>
+            <h3>No products found</h3>
+            <p>
+              {search || activeCategory !== "All"
+                ? "Try another search or choose a different category."
+                : "Fresh products will appear here when a store publishes its products."}
+            </p>
+            <button className="primary-button" onClick={onClearFilters} type="button">
+              Clear filters
+            </button>
+          </div>
         )}
       </div>
     </section>

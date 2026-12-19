@@ -1,6 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useCurrentUser } from "@/features/auth/use-current-user";
+import { useCartStore } from "@/features/cart/cart-store";
+import { useProducts } from "@/features/products/use-products";
 import { Icon } from "@/components/ui/icon";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
@@ -12,36 +16,56 @@ import { HeroSection } from "@/components/home/hero-section";
 import { BenefitStrip } from "@/components/home/benefit-strip";
 import { CategorySection } from "@/components/home/category-section";
 import { ProductSection } from "@/components/home/product-section";
-import { products } from "@/components/home/home-data";
+import type { Product } from "@/components/home/home-data";
 
 export default function Home() {
+  const router = useRouter();
+  const { data: user, isPending: authPending } = useCurrentUser();
+  const cart = useCartStore((state) => state.items);
+  const addCartItem = useCartStore((state) => state.addItem);
+
   const [activeSlide, setActiveSlide] = useState(0);
   const [activeCategory, setActiveCategory] = useState("All");
   const [search, setSearch] = useState("");
-  const [cart, setCart] = useState<Record<number, number>>({});
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const visibleProducts = useMemo(() => {
-    return products.filter((product) => {
-      const matchesCategory =
-        activeCategory === "All" || product.category === activeCategory;
-      const matchesSearch =
-        product.name.toLowerCase().includes(search.toLowerCase()) ||
-        product.category.toLowerCase().includes(search.toLowerCase());
+  const productsQuery = useProducts(search);
+  const visibleProducts = useMemo<Product[]>(() => {
+    const apiProducts = productsQuery.data?.products ?? [];
 
-      return matchesCategory && matchesSearch;
-    });
-  }, [activeCategory, search]);
+    return apiProducts
+      .filter((product) =>
+        activeCategory === "All" ||
+        product.categoryId?.name === activeCategory
+      )
+      .map((product) => ({
+        id: product._id,
+        name: product.name,
+        category: product.categoryId?.name ?? "Grocery",
+        price: product.price,
+        unit: product.unit,
+        oldPrice: product.compareAtPrice ?? product.price,
+        tag: product.isFeatured ? "FEATURED" : "FRESH",
+        rating: 0,
+        image: product.images?.[0] ?? "",
+      }));
+  }, [productsQuery.data?.products, activeCategory]);
 
   const cartCount = Object.values(cart).reduce((sum, count) => sum + count, 0);
 
-  function addToCart(id: number) {
-    setCart((previous) => ({
-      ...previous,
-      [id]: (previous[id] ?? 0) + 1,
-    }));
+  function addToCart(id: string) {
+    if (authPending) return;
+
+    if (!user) {
+      const returnPath = `/?addToCart=${encodeURIComponent(id)}`;
+      router.push(`/login?next=${encodeURIComponent(returnPath)}`);
+      return;
+    }
+
+    addCartItem(id);
   }
-return (
+
+  return (
     <main>
       <SiteHeader
         search={search}
@@ -51,27 +75,43 @@ return (
         onMenuToggle={() => setMenuOpen(!menuOpen)}
       />
 
-
       <HeroSection activeSlide={activeSlide} onSlideChange={setActiveSlide} />
-
       <BenefitStrip />
-
       <CategorySection onCategorySelect={setActiveCategory} />
 
-      <ProductSection products={visibleProducts} activeCategory={activeCategory} onCategoryChange={setActiveCategory} search={search} onSearchChange={setSearch} cart={cart} onAddToCart={addToCart} onClearFilters={() => { setSearch(""); setActiveCategory("All"); }} />
+      <ProductSection
+        products={visibleProducts}
+        activeCategory={activeCategory}
+        onCategoryChange={setActiveCategory}
+        search={search}
+        onSearchChange={setSearch}
+        cart={cart}
+        onAddToCart={addToCart}
+        onClearFilters={() => {
+          setSearch("");
+          setActiveCategory("All");
+        }}
+        isLoading={productsQuery.isPending}
+        error={productsQuery.error instanceof Error ? productsQuery.error.message : null}
+      />
 
       <OfferSection />
-
       <WhyChooseUsSection />
-
       <CommunitySection />
-
       <NewsletterSection />
-
-
-
       <SiteFooter />
-      {cartCount > 0 && <div className="cart-toast"><span><Icon name="cart" size={18} /> <strong>{cartCount} {cartCount === 1 ? "item" : "items"}</strong> in your basket</span><a href="/cart">View cart <Icon name="arrow" size={15} /></a></div>}
+
+      {cartCount > 0 && (
+        <div className="cart-toast">
+          <span>
+            <Icon name="cart" size={18} />
+            <strong>{cartCount} {cartCount === 1 ? "item" : "items"}</strong> in your basket
+          </span>
+          <a href="/cart">
+            View cart <Icon name="arrow" size={15} />
+          </a>
+        </div>
+      )}
     </main>
   );
 }

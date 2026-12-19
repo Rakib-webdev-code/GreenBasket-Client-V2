@@ -15,7 +15,7 @@ export interface Category {
 }
 
 export interface Product {
-  id: number;
+  id: string | number;
   name: string;
   category: string;
   price: number;
