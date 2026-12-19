@@ -17,6 +17,7 @@ import { BenefitStrip } from "@/components/home/benefit-strip";
 import { CategorySection } from "@/components/home/category-section";
 import { ProductSection } from "@/components/home/product-section";
 import type { Product } from "@/components/home/home-data";
+import { GroceryAssistant } from "@/components/ai/grocery-assistant";
 
 export default function Home() {
   const router = useRouter();
@@ -100,6 +101,7 @@ export default function Home() {
       <CommunitySection />
       <NewsletterSection />
       <SiteFooter />
+      <GroceryAssistant />
 
       {cartCount > 0 && (
         <div className="cart-toast">
