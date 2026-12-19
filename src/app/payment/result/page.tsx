@@ -102,7 +102,7 @@ export default function PaymentResultPage() {
                 : "bg-red-100 text-red-700"
           }`}
         >
-          {successful ? "&#10003;" : status === "review" ? "..." : "!"}
+          {successful ? "OK" : status === "review" ? "..." : "!"}
         </div>
 
         <h1 className="text-2xl font-bold text-gray-900">
@@ -123,7 +123,7 @@ export default function PaymentResultPage() {
         )}
 
         <Link
-          href="/customer"
+          href="/"
           className="mt-7 inline-flex rounded-lg bg-green-700 px-6 py-3 text-sm font-semibold text-white transition hover:bg-green-800"
         >
           Go to Customer Dashboard
