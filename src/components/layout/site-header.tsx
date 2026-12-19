@@ -1,6 +1,14 @@
 "use client";
 
+import Image from "next/image";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/api-client";
 import { Icon } from "../ui/icon";
+import { useCurrentUser, AUTH_QUERY_KEY } from "@/features/auth/use-current-user";
 
 interface SiteHeaderProps {
   search: string;
@@ -17,13 +25,38 @@ export function SiteHeader({
   menuOpen,
   onMenuToggle,
 }: SiteHeaderProps) {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { data: user, isPending } = useCurrentUser();
+  const [accountOpen, setAccountOpen] = useState(false);
+
+  const logoutMutation = useMutation({
+    mutationFn: () =>
+      apiRequest<null>("auth/logout", {
+        method: "POST",
+      }),
+    onSettled: () => {
+      queryClient.setQueryData(AUTH_QUERY_KEY, null);
+      setAccountOpen(false);
+      router.replace("/");
+      router.refresh();
+    },
+  });
+
+  const initials = user?.name
+    ?.trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("");
+
   return (
     <>
       <div className="announcement">
         <div className="site-container announcement-inner">
           <span>Fresh groceries, delivered with love.</span>
           <span className="announcement-right">
-            <span>Free delivery on orders over ৳999</span>
+            <span>Free delivery on orders over BDT 999</span>
             <span className="announcement-divider">|</span>
             <span>Need help? +880 1700-000000</span>
           </span>
@@ -32,17 +65,17 @@ export function SiteHeader({
 
       <header className="site-header">
         <div className="site-container header-inner">
-          <a href="#" className="brand" aria-label="GreenBasket home">
+          <Link href="/" className="brand" aria-label="GreenBasket home">
             <span className="brand-mark"><Icon name="leaf" size={25} /></span>
             <span className="brand-name">green<span>basket</span><small>FRESHNESS EVERY DAY</small></span>
-          </a>
+          </Link>
 
           <nav className={`main-nav ${menuOpen ? "nav-open" : ""}`}>
-            <a className="nav-link active" href="#">Home</a>
-            <a className="nav-link" href="#categories">Categories</a>
-            <a className="nav-link" href="#products">Shop</a>
-            <a className="nav-link" href="#offers">Offers</a>
-            <a className="nav-link" href="#about">About us</a>
+            <Link className="nav-link active" href="/">Home</Link>
+            <Link className="nav-link" href="/#categories">Categories</Link>
+            <Link className="nav-link" href="/#products">Shop</Link>
+            <Link className="nav-link" href="/#offers">Offers</Link>
+            <Link className="nav-link" href="/#about">About us</Link>
           </nav>
 
           <div className="header-actions">
@@ -54,9 +87,13 @@ export function SiteHeader({
                 value={search}
                 onChange={(event) => {
                   onSearchChange(event.target.value);
-                  document.getElementById("products")?.scrollIntoView({
-                    behavior: "smooth",
-                  });
+                  if (window.location.pathname !== "/") {
+                    router.push("/#products");
+                  } else {
+                    document.getElementById("products")?.scrollIntoView({
+                      behavior: "smooth",
+                    });
+                  }
                 }}
                 aria-label="Search groceries"
               />
@@ -65,20 +102,85 @@ export function SiteHeader({
             <button
               className="icon-button cart-button"
               aria-label={`Shopping cart, ${cartCount} items`}
-              onClick={() =>
-                document.getElementById("products")?.scrollIntoView({
-                  behavior: "smooth",
-                })
-              }
+              onClick={() => {
+                if (window.location.pathname !== "/") {
+                  router.push("/#products");
+                } else {
+                  document.getElementById("products")?.scrollIntoView({
+                    behavior: "smooth",
+                  });
+                }
+              }}
             >
               <Icon name="cart" />
               <span className="cart-count">{cartCount}</span>
             </button>
 
-            <a className="account-button" href="/login">
-              <Icon name="user" size={18} />
-              <span>Account</span>
-            </a>
+            {isPending ? (
+              <span className="account-button" aria-label="Loading account">
+                <Icon name="user" size={18} />
+              </span>
+            ) : user ? (
+              <div className="relative">
+                <button
+                  type="button"
+                  className="account-button"
+                  onClick={() => setAccountOpen((value) => !value)}
+                  aria-expanded={accountOpen}
+                  aria-label="Open account menu"
+                >
+                  {user.photoURL ? (
+                    <Image
+                      src={user.photoURL}
+                      alt=""
+                      width={28}
+                      height={28}
+                      unoptimized
+                      className="h-7 w-7 rounded-full object-cover"
+                    />
+                  ) : (
+                    <span className="grid h-7 w-7 place-items-center rounded-full bg-[#edf4e9] text-xs font-bold text-[#24583d]">
+                      {initials || "U"}
+                    </span>
+                  )}
+                  <span className="max-w-24 truncate">{user.name}</span>
+                  <Icon name="chevron-down" size={15} />
+                </button>
+
+                {accountOpen && (
+                  <div className="absolute right-0 top-full z-50 mt-3 w-60 overflow-hidden rounded-2xl border border-[#e9ede7] bg-white py-2 shadow-xl">
+                    <div className="border-b border-[#e9ede7] px-4 py-3">
+                      <p className="truncate text-sm font-bold text-[#202c24]">{user.name}</p>
+                      <p className="truncate text-xs text-[#7d887f]">{user.email}</p>
+                      <p className="mt-1 text-xs capitalize text-[#64816b]">
+                        {user.role.replace("_", " ")}
+                      </p>
+                    </div>
+                    <Link
+                      href="/profile"
+                      onClick={() => setAccountOpen(false)}
+                      className="block px-4 py-3 text-sm font-medium text-[#34463a] hover:bg-[#f4f7f1]"
+                    >
+                      My profile
+                    </Link>
+                    <button
+                      type="button"
+                      disabled={logoutMutation.isPending}
+                      onClick={() => logoutMutation.mutate()}
+                      className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold text-red-600 hover:bg-red-50 disabled:opacity-60"
+                    >
+                      <Icon name="logout" size={16} />
+                      {logoutMutation.isPending ? "Signing out..." : "Sign out"}
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <Link className="account-button" href="/login">
+                <Icon name="user" size={18} />
+                <span>Account</span>
+              </Link>
+            )}
 
             <button
               className="mobile-menu-button"
