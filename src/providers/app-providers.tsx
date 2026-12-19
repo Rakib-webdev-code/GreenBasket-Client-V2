@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { useCartStore } from "@/features/cart/cart-store";
 import {
   QueryClient,
   QueryClientProvider,
@@ -11,7 +12,11 @@ interface AppProvidersProps {
 }
 
 export function AppProviders({ children }: AppProvidersProps) {
-  const [queryClient] = useState(
+    useEffect(() => {
+    void useCartStore.persist.rehydrate();
+  }, []);
+
+const [queryClient] = useState(
     () =>
       new QueryClient({
         defaultOptions: {
