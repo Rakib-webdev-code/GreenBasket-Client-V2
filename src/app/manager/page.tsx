@@ -55,6 +55,56 @@ type StorePayload = {
   };
 };
 
+type ManagerStats = {
+  store: { id: string; name: string; status: string };
+  productCount: number;
+  totalOrders: number;
+  pendingOrders: number;
+  processingOrders: number;
+  deliveredOrders: number;
+  revenue: number;
+};
+
+type ManagerOrder = {
+  _id: string;
+  orderNumber: string;
+  items: Array<{
+    productId: string;
+    productName: string;
+    quantity: number;
+    unit: string;
+    unitPrice: number;
+    lineTotal: number;
+  }>;
+  fulfillment: Array<{
+    storeId: string;
+    status: string;
+    updatedAt?: string;
+  }>;
+  orderStatus: string;
+  paymentStatus: string;
+  paymentMethod: string;
+  totalAmount: number;
+  createdAt?: string;
+};
+
+type ManagerOrdersResponse = {
+  orders: ManagerOrder[];
+};
+
+const managerMoney = (amount: number) =>
+  `\u09F3${Number(amount || 0).toLocaleString("en-BD", {
+    maximumFractionDigits: 2,
+  })}`;
+
+const fulfillmentOptions = [
+  "confirmed",
+  "processing",
+  "ready_for_delivery",
+  "out_for_delivery",
+  "delivered",
+];
+
 const inputClass =
   "w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-900 outline-none transition focus:border-green-700 focus:ring-2 focus:ring-green-100";
 const buttonClass =
@@ -118,6 +168,56 @@ export default function ManagerDashboard() {
       return result.data;
     },
     enabled: Boolean(storeQuery.data?._id),
+  });
+
+  const managerStatsQuery = useQuery({
+    queryKey: ["manager", "stats"],
+    queryFn: async () => {
+      const result = await apiRequest<{ stats: ManagerStats }>("manager/stats");
+      return result.data.stats;
+    },
+    enabled: storeQuery.data?.status === "active",
+    retry: false,
+  });
+
+  const managerOrdersQuery = useQuery({
+    queryKey: ["manager", "orders"],
+    queryFn: async () => {
+      const result = await apiRequest<ManagerOrdersResponse>(
+        "manager/orders?page=1&limit=20"
+      );
+      return result.data.orders;
+    },
+    enabled: storeQuery.data?.status === "active",
+    retry: false,
+  });
+
+  const fulfillmentMutation = useMutation({
+    mutationFn: async ({
+      orderId,
+      status,
+    }: {
+      orderId: string;
+      status: string;
+    }) => {
+      const result = await apiRequest<{ order: { orderStatus: string } }>(
+        `manager/orders/${encodeURIComponent(orderId)}/fulfillment`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({ status }),
+        }
+      );
+      return result.data.order;
+    },
+    onSuccess: async () => {
+      setMessage("Order fulfillment status updated successfully.");
+      setErrorMessage("");
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["manager", "orders"] }),
+        queryClient.invalidateQueries({ queryKey: ["manager", "stats"] }),
+      ]);
+    },
+    onError: (error: Error) => setErrorMessage(error.message),
   });
 
   const storeMutation = useMutation({
@@ -387,6 +487,167 @@ export default function ManagerDashboard() {
               </div>
             )}
 
+            {store.status === "active" && (
+              <>
+                <section className="mb-8">
+                  <div className="mb-4">
+                    <h2 className="text-xl font-bold text-gray-900">Store overview</h2>
+                    <p className="mt-1 text-sm text-gray-600">
+                      Performance and order activity for your store.
+                    </p>
+                  </div>
+
+                  {managerStatsQuery.isLoading ? (
+                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                      {[1, 2, 3, 4, 5, 6].map((item) => (
+                        <div key={item} className="h-28 animate-pulse rounded-2xl bg-white" />
+                      ))}
+                    </div>
+                  ) : managerStatsQuery.isError ? (
+                    <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+                      Could not load store statistics.
+                      <button type="button" className="ml-2 font-semibold underline"
+                        onClick={() => void managerStatsQuery.refetch()}>
+                        Retry
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                      {[
+                        ["Total orders", managerStatsQuery.data?.totalOrders ?? 0],
+                        ["Pending orders", managerStatsQuery.data?.pendingOrders ?? 0],
+                        ["Processing orders", managerStatsQuery.data?.processingOrders ?? 0],
+                        ["Delivered orders", managerStatsQuery.data?.deliveredOrders ?? 0],
+                        ["Total products", managerStatsQuery.data?.productCount ?? 0],
+                        ["Store revenue", managerMoney(managerStatsQuery.data?.revenue ?? 0)],
+                      ].map(([label, value]) => (
+                        <div key={String(label)} className="rounded-2xl border border-gray-200 bg-white p-5">
+                          <p className="text-sm text-gray-500">{label}</p>
+                          <p className="mt-3 text-2xl font-bold text-green-900">{value}</p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+
+                <section className="mb-8 overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 p-6">
+                    <div>
+                      <h2 className="text-xl font-bold text-gray-900">My store orders</h2>
+                      <p className="mt-1 text-sm text-gray-600">
+                        Only items and fulfillment belonging to your store are shown.
+                      </p>
+                    </div>
+                    <button type="button"
+                      onClick={() => void managerOrdersQuery.refetch()}
+                      className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+                      Refresh orders
+                    </button>
+                  </div>
+
+                  {managerOrdersQuery.isLoading ? (
+                    <div className="space-y-3 p-6">
+                      {[1, 2, 3].map((item) => (
+                        <div key={item} className="h-24 animate-pulse rounded-xl bg-gray-100" />
+                      ))}
+                    </div>
+                  ) : managerOrdersQuery.isError ? (
+                    <div className="p-8 text-center text-sm text-red-600">
+                      Could not load store orders.
+                      <button type="button" className="ml-2 font-semibold underline"
+                        onClick={() => void managerOrdersQuery.refetch()}>
+                        Retry
+                      </button>
+                    </div>
+                  ) : (managerOrdersQuery.data ?? []).length === 0 ? (
+                    <p className="p-10 text-center text-sm text-gray-500">
+                      No orders for your store yet.
+                    </p>
+                  ) : (
+                    <div className="divide-y divide-gray-100">
+                      {(managerOrdersQuery.data ?? []).map((order) => {
+                        const fulfillment = order.fulfillment[0];
+                        const currentStatus = fulfillment?.status ?? "pending";
+                        const canUpdate = currentStatus !== "cancelled" &&
+                          currentStatus !== "delivered";
+
+                        return (
+                          <article key={order._id} className="p-6">
+                            <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+                              <div>
+                                <p className="text-xs uppercase tracking-wide text-gray-400">Order number</p>
+                                <h3 className="mt-1 font-bold text-gray-900">{order.orderNumber}</h3>
+                                <p className="mt-1 text-xs text-gray-500">
+                                  {order.createdAt
+                                    ? new Date(order.createdAt).toLocaleString()
+                                    : "Date unavailable"}
+                                </p>
+                              </div>
+                              <div className="flex flex-wrap gap-2 text-xs">
+                                <span className="rounded-full bg-amber-50 px-3 py-1.5 font-semibold capitalize text-amber-800">
+                                  {currentStatus.replaceAll("_", " ")}
+                                </span>
+                                <span className="rounded-full bg-gray-100 px-3 py-1.5 font-semibold capitalize text-gray-700">
+                                  Payment: {order.paymentStatus}
+                                </span>
+                              </div>
+                            </div>
+
+                            <div className="mt-4 space-y-2">
+                              {order.items.map((item, index) => (
+                                <div key={`${item.productId}-${index}`}
+                                  className="flex flex-wrap justify-between gap-2 text-sm">
+                                  <span className="text-gray-700">
+                                    {item.productName} × {item.quantity} {item.unit}
+                                  </span>
+                                  <span className="font-semibold text-gray-800">
+                                    {managerMoney(item.lineTotal)}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+
+                            <div className="mt-4 flex flex-col justify-between gap-3 border-t border-gray-100 pt-4 sm:flex-row sm:items-center">
+                              <p className="font-bold text-green-900">
+                                Store items: {managerMoney(
+                                  order.items.reduce((sum, item) => sum + item.lineTotal, 0)
+                                )}
+                              </p>
+                              {canUpdate && (
+                                <label className="flex flex-wrap items-center gap-3 text-sm">
+                                  <span className="font-medium text-gray-600">Update fulfillment:</span>
+                                  <select
+                                    className={inputClass + " min-w-48"}
+                                    value={currentStatus}
+                                    disabled={fulfillmentMutation.isPending}
+                                    onChange={(event) => {
+                                      fulfillmentMutation.mutate({
+                                        orderId: order._id,
+                                        status: event.target.value,
+                                      });
+                                    }}
+                                  >
+                                    {!fulfillmentOptions.includes(currentStatus) && (
+                                      <option value={currentStatus}>{currentStatus}</option>
+                                    )}
+                                    {fulfillmentOptions.map((status) => (
+                                      <option key={status} value={status}>
+                                        {status.replaceAll("_", " ")}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </label>
+                              )}
+                            </div>
+                          </article>
+                        );
+                      })}
+                    </div>
+                  )}
+                </section>
+              </>
+            )}
+
             <section className="mb-8 rounded-3xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
               <h2 className="text-xl font-bold text-gray-900">{editingProductId ? "Edit product" : "Add a product"}</h2>
               <p className="mt-1 text-sm text-gray-600">Upload an image and enter the product details.</p>
@@ -485,7 +746,7 @@ export default function ManagerDashboard() {
                     <div className="p-4">
                       <h3 className="font-bold text-gray-900">{product.name}</h3>
                       <p className="mt-1 text-sm text-gray-500">
-                        Ã Â§Â³{product.price} / {product.unit}
+                        ÃƒÂ Ã‚Â§Ã‚Â³{product.price} / {product.unit}
                       </p>
                       <p className="mt-1 text-sm text-gray-600">Stock: {product.stock}</p>
                       <p className="mt-1 text-xs capitalize text-gray-500">

@@ -46,7 +46,7 @@ interface StatsResponse {
 }
 
 const money = (amount: number) =>
-  `৳${Number(amount || 0).toLocaleString("en-BD", {
+  `à§³${Number(amount || 0).toLocaleString("en-BD", {
     maximumFractionDigits: 2,
   })}`;
 
@@ -105,8 +105,8 @@ export default function CustomerDashboardPage() {
   const statsQuery = useQuery({
     queryKey: ["customer", "stats"],
     queryFn: async () => {
-      const response = await apiRequest<DashboardStats>("orders/stats");
-      return response.data;
+      const response = await apiRequest<StatsResponse>("orders/stats");
+      return response.data.stats;
     },
     enabled: isCustomer,
     retry: false,
@@ -174,7 +174,7 @@ export default function CustomerDashboardPage() {
           </div>
           <div className="flex flex-wrap gap-3">
             <Link
-              href="/shop"
+              href="/products"
               className="rounded-xl bg-green-800 px-5 py-3 text-sm font-semibold text-white transition hover:bg-green-900"
             >
               Continue shopping
@@ -281,7 +281,7 @@ export default function CustomerDashboardPage() {
                 Your grocery orders will appear here after checkout.
               </p>
               <Link
-                href="/shop"
+                href="/products"
                 className="mt-5 inline-flex rounded-xl bg-green-800 px-5 py-3 text-sm font-semibold text-white hover:bg-green-900"
               >
                 Explore products
@@ -332,7 +332,7 @@ export default function CustomerDashboardPage() {
                               {item.productName}
                             </p>
                             <p className="mt-1 text-xs text-gray-500">
-                              {item.quantity} {item.unit || "unit"} × {money(item.unitPrice)}
+                              {item.quantity} {item.unit || "unit"} Ã— {money(item.unitPrice)}
                             </p>
                           </div>
                           <p className="shrink-0 font-semibold text-gray-800">
