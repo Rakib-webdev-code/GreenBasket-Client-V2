@@ -46,9 +46,9 @@ interface StatsResponse {
 }
 
 const money = (amount: number) =>
-  `à§³${Number(amount || 0).toLocaleString("en-BD", {
+  `\u09F3${Number(amount || 0).toLocaleString("en-BD", {
     maximumFractionDigits: 2,
-  })}`;
+  })}`;;
 
 const statusStyle = (status: string) => {
   if (["delivered", "paid"].includes(status)) {
@@ -332,7 +332,7 @@ export default function CustomerDashboardPage() {
                               {item.productName}
                             </p>
                             <p className="mt-1 text-xs text-gray-500">
-                              {item.quantity} {item.unit || "unit"} Ã— {money(item.unitPrice)}
+                              {item.quantity} {item.unit || "unit"} \u00D7 {money(item.unitPrice)}
                             </p>
                           </div>
                           <p className="shrink-0 font-semibold text-gray-800">
