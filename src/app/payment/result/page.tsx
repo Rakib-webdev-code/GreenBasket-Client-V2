@@ -1,5 +1,6 @@
-﻿"use client";
+"use client";
 
+import Link from "next/link";
 import { useSyncExternalStore } from "react";
 
 type PaymentStatus = "success" | "review" | "failed" | "cancelled";
@@ -80,7 +81,7 @@ export default function PaymentResultPage() {
                 : "bg-red-100 text-red-700"
           }`}
         >
-          {successful ? "✓" : status === "review" ? "…" : "!"}
+          {successful ? "âœ“" : status === "review" ? "â€¦" : "!"}
         </div>
 
         <h1 className="text-2xl font-bold text-gray-900">
@@ -100,12 +101,12 @@ export default function PaymentResultPage() {
           </div>
         )}
 
-        <a
+        <Link
           href="/"
           className="mt-7 inline-flex rounded-lg bg-green-700 px-6 py-3 text-sm font-semibold text-white transition hover:bg-green-800"
         >
           Back to Home
-        </a>
+        </Link>
       </section>
     </main>
   );
