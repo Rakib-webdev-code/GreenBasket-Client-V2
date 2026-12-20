@@ -82,7 +82,7 @@ export default function CartPage() {
         <section className="rounded-2xl border border-dashed p-10 text-center">
           <h2 className="text-xl font-semibold">Your cart is empty</h2>
           <p className="mt-2 text-gray-500">Browse fresh groceries and add items to your cart.</p>
-          <Link href="/shop" className="mt-6 inline-flex rounded-xl bg-green-700 px-6 py-3 font-semibold text-white">
+          <Link href="/products" className="mt-6 inline-flex rounded-xl bg-green-700 px-6 py-3 font-semibold text-white">
             Continue Shopping
           </Link>
         </section>
@@ -95,12 +95,12 @@ export default function CartPage() {
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={product.images[0]} alt={product.name} className="h-24 w-24 rounded-xl object-cover" />
                 ) : (
-                  <div className="flex h-24 w-24 items-center justify-center rounded-xl bg-green-50 text-3xl">🥬</div>
+                  <div className="flex h-24 w-24 items-center justify-center rounded-xl bg-green-50 text-3xl">ðŸ¥¬</div>
                 )}
 
                 <div className="min-w-0 flex-1">
                   <h2 className="font-semibold">{product.name}</h2>
-                  <p className="mt-1 text-sm text-gray-500">৳{product.price} / {product.unit}</p>
+                  <p className="mt-1 text-sm text-gray-500">à§³{product.price} / {product.unit}</p>
                   {!product.isActive || product.stock < 1 ? (
                     <p className="mt-1 text-sm text-red-600">Currently unavailable</p>
                   ) : null}
@@ -112,7 +112,7 @@ export default function CartPage() {
                     aria-label={`Decrease ${product.name} quantity`}
                     onClick={() => setQuantity(product._id, quantity - 1)}
                     className="h-9 w-9 rounded-lg border font-semibold"
-                  >−</button>
+                  >âˆ’</button>
                   <span className="min-w-5 text-center font-semibold">{quantity}</span>
                   <button
                     type="button"
@@ -124,7 +124,7 @@ export default function CartPage() {
                 </div>
 
                 <div className="text-right">
-                  <p className="font-bold">৳{(product.price * quantity).toFixed(2)}</p>
+                  <p className="font-bold">à§³{(product.price * quantity).toFixed(2)}</p>
                   <button
                     type="button"
                     onClick={() => removeItem(product._id)}
@@ -138,19 +138,19 @@ export default function CartPage() {
           <aside className="h-fit rounded-2xl border p-6">
             <h2 className="text-lg font-bold">Order Summary</h2>
             <div className="mt-5 flex justify-between text-gray-600">
-              <span>Subtotal</span><span>৳{subtotal.toFixed(2)}</span>
+              <span>Subtotal</span><span>à§³{subtotal.toFixed(2)}</span>
             </div>
             <div className="mt-3 flex justify-between text-gray-600">
               <span>Delivery fee</span><span>Calculated at checkout</span>
             </div>
             <div className="my-5 border-t" />
             <div className="flex justify-between text-lg font-bold">
-              <span>Subtotal</span><span>৳{subtotal.toFixed(2)}</span>
+              <span>Subtotal</span><span>à§³{subtotal.toFixed(2)}</span>
             </div>
             <Link href="/checkout" className="mt-6 block rounded-xl bg-green-700 px-5 py-3 text-center font-semibold text-white hover:bg-green-800">
               Proceed to Checkout
             </Link>
-            <Link href="/shop" className="mt-4 block text-center text-sm text-green-700 hover:underline">
+            <Link href="/products" className="mt-4 block text-center text-sm text-green-700 hover:underline">
               Continue shopping
             </Link>
           </aside>

@@ -18,6 +18,9 @@ function ProductDetailsContent() {
   const id = params.id;
   const { data: user, isPending: authPending } = useCurrentUser();
   const addItem = useCartStore((state) => state.addItem);
+  const cartCount = useCartStore((state) =>
+    Object.values(state.items).reduce((sum, count) => sum + count, 0)
+  );
   const [quantity, setQuantity] = useState(1);
   const [activeImage, setActiveImage] = useState(0);
   const productQuery = useProduct(id);
@@ -40,7 +43,7 @@ function ProductDetailsContent() {
       <SiteHeader
         search=""
         onSearchChange={() => {}}
-        cartCount={Object.values(useCartStore.getState().items).reduce((sum, count) => sum + count, 0)}
+        cartCount={cartCount}
         menuOpen={false}
         onMenuToggle={() => {}}
       />

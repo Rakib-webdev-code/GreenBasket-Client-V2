@@ -48,9 +48,9 @@ export function ProductSection({
             <h2>Our fresh <span>picks</span></h2>
             <p>Fresh from trusted sources to your table.</p>
           </div>
-          <a href="#products" className="text-link">
+          <Link href="/products" className="text-link">
             View all products <Icon name="arrow" size={17} />
-          </a>
+          </Link>
         </div>
 
         <div className="product-toolbar">
@@ -121,9 +121,9 @@ export function ProductSection({
                   <h3>{product.name}</h3>
                   <div className="product-bottom">
                     <div>
-                      <strong>৳{product.price}</strong>
+                      <strong>Ã Â§Â³{product.price}</strong>
                       {product.oldPrice > product.price ? (
-                        <del>৳{product.oldPrice}</del>
+                        <del>Ã Â§Â³{product.oldPrice}</del>
                       ) : null}
                       <small> / {product.unit}</small>
                     </div>
@@ -156,7 +156,7 @@ export function ProductSection({
           </div>
         ) : (
           <div className="empty-products">
-            <span>🥬</span>
+            <span>Ã°Å¸Â¥Â¬</span>
             <h3>No products found</h3>
             <p>
               {search || activeCategory !== "All"

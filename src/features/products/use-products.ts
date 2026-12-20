@@ -2,26 +2,41 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/api-client";
-import type { ApiProduct, ProductsResult } from "./product-types";
+import type { ApiProduct, ProductCategory, ProductsResult } from "./product-types";
 
 export const PRODUCTS_QUERY_KEY = ["products"] as const;
 
-export function useProducts(search = "", page = 1) {
+export function useProducts(search = "", page = 1, categoryId = "") {
   return useQuery({
-    queryKey: [...PRODUCTS_QUERY_KEY, search, page],
+    queryKey: [...PRODUCTS_QUERY_KEY, search, page, categoryId],
     queryFn: async () => {
       const params = new URLSearchParams({
         page: String(page),
-        limit: "24",
+        limit: "50",
       });
+
       if (search.trim()) params.set("search", search.trim());
+      if (categoryId) params.set("categoryId", categoryId);
 
       const response = await apiRequest<ProductsResult>(
         `products?${params.toString()}`,
       );
+
       return response.data;
     },
     staleTime: 30_000,
+    retry: 1,
+  });
+}
+
+export function useCategories() {
+  return useQuery({
+    queryKey: ["categories"],
+    queryFn: async () => {
+      const response = await apiRequest<ProductCategory[]>("categories");
+      return response.data;
+    },
+    staleTime: 5 * 60_000,
     retry: 1,
   });
 }

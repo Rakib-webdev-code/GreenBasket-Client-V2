@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import { usePathname } from "next/navigation";
 import { apiRequest } from "@/lib/api-client";
 
 interface ChatMessage {
@@ -10,6 +11,7 @@ interface ChatMessage {
 }
 
 export function GroceryAssistant() {
+  const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
   const [message, setMessage] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -79,7 +81,11 @@ export function GroceryAssistant() {
   }
 
   return (
-    <div className="fixed bottom-5 right-5 z-[100] flex flex-col items-end gap-3">
+    <div
+      className={`fixed bottom-5 z-[100] flex flex-col items-end gap-3 ${
+        pathname === "/cart" ? "left-5" : "right-5"
+      }`}
+    >
       {isOpen && (
         <section
           aria-label="GreenBasket grocery assistant"
