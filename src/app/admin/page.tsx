@@ -92,7 +92,7 @@ interface ManagerAction {
 }
 
 const cardClass =
-  "rounded-2xl border border-[#e9ede7] bg-white p-5 shadow-sm";
+  "min-w-0 rounded-2xl border border-[#e9ede7] bg-white p-4 shadow-sm sm:p-5";
 
 const buttonClass =
   "rounded-lg px-3 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50";
@@ -109,7 +109,7 @@ function StatCard({
   return (
     <div className={cardClass}>
       <p className="text-sm font-medium text-gray-500">{title}</p>
-      <p className="mt-3 text-3xl font-bold text-[#24583d]">{value.toLocaleString()}</p>
+      <p className="mt-3 break-words text-2xl font-bold text-[#24583d] sm:text-3xl">{value.toLocaleString()}</p>
       <p className="mt-2 text-xs text-gray-500">{description}</p>
     </div>
   );
@@ -282,14 +282,14 @@ export default function AdminDashboardPage() {
   const managers = managersQuery.data?.managers ?? [];
 
   return (
-    <main className="min-h-screen bg-[#faf9f4] px-4 py-8 sm:px-6 lg:px-10">
-      <div className="mx-auto max-w-7xl">
+    <main className="min-h-screen min-w-0 bg-[#faf9f4] px-3 py-6 sm:px-6 sm:py-8 lg:px-10">
+      <div className="mx-auto min-w-0 max-w-7xl">
         <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#6c8b70]">
               GreenBasket Control Center
             </p>
-            <h1 className="mt-2 text-3xl font-bold text-[#173b29]">
+            <h1 className="mt-2 text-2xl font-bold text-[#173b29] sm:text-3xl">
               Admin Dashboard
             </h1>
             <p className="mt-2 text-sm text-gray-500">
@@ -324,7 +324,7 @@ export default function AdminDashboardPage() {
               <h2 className="mb-4 text-lg font-bold text-[#173b29]">
                 Marketplace overview
               </h2>
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 xl:grid-cols-4">
                 <StatCard title="Customers" value={overview.users.customers} description="Registered customer accounts" />
                 <StatCard title="Store Managers" value={overview.users.managers} description="Registered manager accounts" />
                 <StatCard title="Pending Managers" value={overview.managers.pending} description="Waiting for administrator approval" />
@@ -393,7 +393,7 @@ export default function AdminDashboardPage() {
               Could not load order analytics. Please refresh.
             </div>
           ) : analyticsQuery.data ? (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
               <StatCard title="Total Orders" value={analyticsQuery.data.orders.total} description="All marketplace orders" />
               <StatCard title="Delivered Orders" value={analyticsQuery.data.orders.delivered} description="Fully delivered orders" />
               <StatCard title="Pending Orders" value={analyticsQuery.data.orders.pending} description="Orders awaiting confirmation" />
@@ -480,7 +480,7 @@ export default function AdminDashboardPage() {
             </div>
           ) : (
             <div className="overflow-hidden rounded-2xl border border-[#e9ede7] bg-white">
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto overscroll-x-contain">
                 <table className="w-full min-w-[850px] text-left text-sm">
                   <thead className="bg-[#f1f5ef] text-xs uppercase tracking-wide text-gray-600">
                     <tr>
@@ -542,11 +542,11 @@ export default function AdminDashboardPage() {
                 </table>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#e9ede7] px-5 py-4">
+              <div className="flex flex-col items-stretch justify-between gap-3 border-t border-[#e9ede7] px-4 py-4 sm:flex-row sm:items-center sm:px-5">
                 <p className="text-sm text-gray-500">
                   {transactionsQuery.data?.pagination.total ?? 0} transaction records
                 </p>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
                   <button
                     type="button"
                     disabled={transactionPage <= 1 || transactionsQuery.isFetching}
@@ -604,7 +604,7 @@ export default function AdminDashboardPage() {
             </div>
           ) : (
             <div className="overflow-hidden rounded-2xl border border-[#e9ede7] bg-white">
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto overscroll-x-contain">
                 <table className="w-full min-w-[760px] text-left text-sm">
                   <thead className="bg-[#f1f5ef] text-xs uppercase tracking-wide text-gray-600">
                     <tr>
@@ -713,7 +713,7 @@ export default function AdminDashboardPage() {
             </div>
           ) : (
             <div className="overflow-hidden rounded-2xl border border-[#e9ede7] bg-white">
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto overscroll-x-contain">
                 <table className="w-full min-w-[760px] text-left text-sm">
                   <thead className="bg-[#f1f5ef] text-xs uppercase tracking-wide text-gray-600">
                     <tr>
