@@ -10,6 +10,34 @@ interface ChatMessage {
   content: string;
 }
 
+const quickPrompts = [
+  {
+    label: "Product recommendations",
+    bn: "কোন কোন grocery product GreenBasket-এ পাওয়া যাচ্ছে? কিছু ভালো পণ্য সাজেস্ট করো।",
+    en: "Recommend some useful grocery products available in GreenBasket."
+  },
+  {
+    label: "Find alternatives",
+    bn: "কোনো পণ্য না পাওয়া গেলে তার পরিবর্তে GreenBasket-এ কী কী বিকল্প পাওয়া যাবে?",
+    en: "Suggest available alternatives for common grocery products that may be unavailable."
+  },
+  {
+    label: "7-day meal plan",
+    bn: "GreenBasket-এর পণ্য ব্যবহার করে ৭ দিনের একটি সহজ meal plan তৈরি করো।",
+    en: "Create a practical 7-day meal plan using products available in GreenBasket."
+  },
+  {
+    label: "Weekly shopping list",
+    bn: "পরিমাণ ও আনুমানিক দামসহ এক সপ্তাহের বাজারের তালিকা তৈরি করো।",
+    en: "Prepare a weekly grocery shopping list with estimated quantities and available product prices."
+  },
+  {
+    label: "Budget grocery plan",
+    bn: "কম বাজেটে GreenBasket-এর পণ্য দিয়ে একটি সাশ্রয়ী বাজারের পরিকল্পনা তৈরি করো।",
+    en: "Help me create an affordable grocery shopping plan using available GreenBasket products."
+  }
+];
+
 export function GroceryAssistant() {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
@@ -22,16 +50,14 @@ export function GroceryAssistant() {
       id: 1,
       role: "assistant",
       content:
-        "Hello! I am your GreenBasket grocery assistant. Ask me about available products, grocery recommendations, meal ideas, or weekly shopping lists."
+        "Hello! Welcome to GreenBasket. I can help you discover available groceries, find alternatives, plan meals, estimate quantities, and prepare weekly shopping lists.\n\nআসসালামু আলাইকুম! আমি আপনাকে পণ্য খুঁজতে, বিকল্প পণ্য সাজেস্ট করতে এবং সাপ্তাহিক বাজারের তালিকা তৈরি করতে সাহায্য করতে পারি।"
     }
   ]);
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function sendMessage(question: string) {
+    const cleanQuestion = question.trim();
 
-    const question = message.trim();
-
-    if (!question || isLoading) return;
+    if (!cleanQuestion || isLoading) return;
 
     setError("");
     setMessage("");
@@ -42,7 +68,7 @@ export function GroceryAssistant() {
       {
         id: Date.now(),
         role: "user",
-        content: question
+        content: cleanQuestion
       }
     ]);
 
@@ -51,7 +77,7 @@ export function GroceryAssistant() {
         "ai/chat",
         {
           method: "POST",
-          body: JSON.stringify({ message: question })
+          body: JSON.stringify({ message: cleanQuestion })
         }
       );
 
@@ -80,6 +106,11 @@ export function GroceryAssistant() {
     }
   }
 
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    await sendMessage(message);
+  }
+
   return (
     <div
       className={`fixed bottom-5 z-[100] flex flex-col items-end gap-3 ${
@@ -89,7 +120,7 @@ export function GroceryAssistant() {
       {isOpen && (
         <section
           aria-label="GreenBasket grocery assistant"
-          className="flex h-[min(560px,calc(100dvh-110px))] w-[min(380px,calc(100vw-32px))] flex-col overflow-hidden rounded-2xl border border-emerald-100 bg-white shadow-2xl"
+          className="flex h-[min(620px,calc(100dvh-110px))] w-[min(400px,calc(100vw-32px))] flex-col overflow-hidden rounded-2xl border border-emerald-100 bg-white shadow-2xl"
         >
           <header className="flex items-center justify-between bg-emerald-700 px-4 py-4 text-white">
             <div>
@@ -97,7 +128,7 @@ export function GroceryAssistant() {
                 GreenBasket Assistant
               </h2>
               <p className="mt-1 text-xs text-emerald-100">
-                Your smart grocery companion
+                Smart grocery companion | আপনার বাজারের সহকারী
               </p>
             </div>
 
@@ -105,9 +136,9 @@ export function GroceryAssistant() {
               type="button"
               onClick={() => setIsOpen(false)}
               aria-label="Close assistant"
-              className="flex h-9 w-9 items-center justify-center rounded-full text-xl transition hover:bg-white/15"
+              className="flex h-9 w-9 items-center justify-center rounded-full text-lg font-semibold transition hover:bg-white/15"
             >
-              ×
+              X
             </button>
           </header>
 
@@ -123,7 +154,7 @@ export function GroceryAssistant() {
                 }`}
               >
                 <div
-                  className={`max-w-[88%] whitespace-pre-wrap break-words rounded-2xl px-4 py-3 text-sm leading-6 ${
+                  className={`max-w-[90%] whitespace-pre-wrap break-words rounded-2xl px-4 py-3 text-sm leading-6 ${
                     item.role === "user"
                       ? "rounded-br-md bg-emerald-700 text-white"
                       : "rounded-bl-md border border-gray-100 bg-white text-gray-700 shadow-sm"
@@ -153,6 +184,40 @@ export function GroceryAssistant() {
                 {error}
               </div>
             )}
+
+            {messages.length === 1 && !isLoading && (
+              <div className="space-y-2">
+                <p className="text-xs font-semibold text-gray-500">
+                  TRY ASKING | দ্রুত শুরু করুন
+                </p>
+
+                <div className="flex flex-wrap gap-2">
+                  {quickPrompts.map((prompt) => (
+                    <div key={prompt.label} className="flex w-full flex-wrap items-center gap-2">
+                      <span className="min-w-0 flex-1 text-xs text-gray-600">
+                        {prompt.label}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={isLoading}
+                        onClick={() => void sendMessage(prompt.bn)}
+                        className="rounded-full border border-emerald-200 bg-white px-3 py-2 text-xs font-medium text-emerald-800 transition hover:border-emerald-500 hover:bg-emerald-50 disabled:opacity-50"
+                      >
+                        বাংলা
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isLoading}
+                        onClick={() => void sendMessage(prompt.en)}
+                        className="rounded-full border border-blue-200 bg-white px-3 py-2 text-xs font-medium text-blue-800 transition hover:border-blue-500 hover:bg-blue-50 disabled:opacity-50"
+                      >
+                        English
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           <form
@@ -163,7 +228,7 @@ export function GroceryAssistant() {
               type="text"
               value={message}
               onChange={(event) => setMessage(event.target.value)}
-              placeholder="Ask about groceries..."
+              placeholder="Ask about groceries... | বাজার সম্পর্কে জিজ্ঞাসা করুন"
               maxLength={1000}
               disabled={isLoading}
               aria-label="Your message"
