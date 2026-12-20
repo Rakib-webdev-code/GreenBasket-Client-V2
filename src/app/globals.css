@@ -1,4 +1,4 @@
-﻿@import "tailwindcss";
+@import "tailwindcss";
 
 :root {
   --green: #24583d;
@@ -308,4 +308,48 @@ button { cursor: pointer; }
   .hero-copy h1 { font-size: 37px; }
   .product-image-wrap { height: 130px; }
   .offer-copy { max-width: 78%; }
+}
+
+/* GreenBasket responsive header refinements */
+@media (min-width: 761px) and (max-width: 1050px) {
+  .header-inner { gap: 12px; }
+  .main-nav { gap: 12px; }
+  .header-actions { gap: 8px; }
+  .header-search { width: 145px; }
+  .brand-name { font-size: 21px; }
+  .account-button { padding: 9px 10px; }
+}
+
+@media (max-width: 760px) {
+  .site-header { isolation: isolate; }
+  .header-inner { gap: 8px; }
+  .brand { min-width: 0; }
+  .brand-name { font-size: 19px; }
+  .header-actions { gap: 5px; }
+  .header-actions .cart-button { padding: 8px; }
+  .header-actions .account-button { min-height: 40px; justify-content: center; }
+  .main-nav {
+    top: 100%;
+    z-index: 40;
+    max-height: calc(100dvh - 105px);
+    overflow-y: auto;
+    padding: 18px 22px 24px;
+  }
+  .main-nav .nav-link {
+    display: flex;
+    width: 100%;
+    min-height: 38px;
+    align-items: center;
+  }
+  .site-container { width: calc(100% - 32px); }
+}
+
+@media (max-width: 420px) {
+  .announcement { font-size: 10px; }
+  .brand-mark { width: 34px; height: 34px; }
+  .brand-name { font-size: 17px; letter-spacing: -0.8px; }
+  .brand-name small { font-size: 7px; letter-spacing: 1.4px; }
+  .header-actions { gap: 2px; }
+  .header-actions .account-button { padding: 6px; }
+  .header-actions .mobile-menu-button { padding: 6px; }
 }

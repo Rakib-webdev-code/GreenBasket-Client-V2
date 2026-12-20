@@ -188,13 +188,28 @@ export default function CustomerDashboardPage() {
           </div>
         </header>
 
+        <nav aria-label="Customer dashboard navigation" className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <Link href="/customer" className="flex min-h-12 items-center justify-center rounded-xl border border-green-200 bg-green-50 px-3 py-3 text-center text-sm font-semibold text-green-900 transition hover:bg-green-100">
+            Overview
+          </Link>
+          <Link href="/products" className="flex min-h-12 items-center justify-center rounded-xl border border-gray-200 bg-white px-3 py-3 text-center text-sm font-semibold text-gray-700 transition hover:border-green-300 hover:text-green-800">
+            Shop groceries
+          </Link>
+          <Link href="/cart" className="flex min-h-12 items-center justify-center rounded-xl border border-gray-200 bg-white px-3 py-3 text-center text-sm font-semibold text-gray-700 transition hover:border-green-300 hover:text-green-800">
+            Shopping cart
+          </Link>
+          <Link href="/profile" className="flex min-h-12 items-center justify-center rounded-xl border border-gray-200 bg-white px-3 py-3 text-center text-sm font-semibold text-gray-700 transition hover:border-green-300 hover:text-green-800">
+            My profile
+          </Link>
+        </nav>
+
         {statsQuery.isError && (
           <div className="mt-8 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
             Could not load dashboard statistics. Please refresh the page.
           </div>
         )}
 
-        <section className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <section className="mt-8 grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 xl:grid-cols-4">
           <StatCard
             title="Total orders"
             value={statsQuery.isLoading ? "..." : String(stats?.totalOrders ?? 0)}
@@ -217,7 +232,7 @@ export default function CustomerDashboardPage() {
           />
         </section>
 
-        <section className="mt-5 grid gap-4 sm:grid-cols-2">
+        <section className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
           <StatCard
             title="Pending payments"
             value={statsQuery.isLoading ? "..." : String(stats?.pendingPayments ?? 0)}
@@ -296,13 +311,13 @@ export default function CustomerDashboardPage() {
                   order.paymentStatus === "pending";
 
                 return (
-                  <article key={order._id} className="px-5 py-6 sm:px-7">
+                  <article key={order._id} className="min-w-0 px-4 py-5 sm:px-7 sm:py-6">
                     <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
                       <div>
                         <p className="text-xs font-medium uppercase tracking-wider text-gray-400">
                           Order number
                         </p>
-                        <h3 className="mt-1 font-bold text-gray-900">
+                        <h3 className="mt-1 break-all font-bold text-gray-900">
                           {order.orderNumber}
                         </h3>
                         <p className="mt-1 text-xs text-gray-500">

@@ -70,12 +70,12 @@ export function SiteHeader({
             <span className="brand-name">green<span>basket</span><small>FRESHNESS EVERY DAY</small></span>
           </Link>
 
-          <nav className={`main-nav ${menuOpen ? "nav-open" : ""}`}>
-            <Link className="nav-link active" href="/">Home</Link>
-            <Link className="nav-link" href="/#categories">Categories</Link>
-            <Link className="nav-link" href="/#products">Shop</Link>
-            <Link className="nav-link" href="/#offers">Offers</Link>
-            <Link className="nav-link" href="/#about">About us</Link>
+          <nav className={`main-nav ${menuOpen ? "nav-open" : ""}`} aria-label="Main navigation">
+            <Link onClick={onMenuToggle} className="nav-link active" href="/">Home</Link>
+            <Link onClick={onMenuToggle} className="nav-link" href="/#categories">Categories</Link>
+            <Link onClick={onMenuToggle} className="nav-link" href="/products">Shop</Link>
+            <Link onClick={onMenuToggle} className="nav-link" href="/#offers">Offers</Link>
+            <Link onClick={onMenuToggle} className="nav-link" href="/#about">About us</Link>
           </nav>
 
           <div className="header-actions">
