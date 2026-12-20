@@ -362,7 +362,7 @@ export default function ManagerDashboard() {
   if (user.managerApprovalStatus !== "approved") {
     const pending = user.managerApprovalStatus === "pending";
     return (
-      <main className="mx-auto flex min-h-[70vh] max-w-2xl items-center px-5">
+      <main className="mx-auto flex min-h-[70vh] max-w-2xl items-center px-5 min-w-0">
         <section className="w-full rounded-3xl border border-gray-200 bg-white p-8 shadow-sm">
           <p className="text-sm font-semibold uppercase tracking-wider text-green-800">
             GreenBasket Manager
@@ -389,7 +389,7 @@ export default function ManagerDashboard() {
   return (
     <main className="min-h-screen bg-[#f7f9f5] px-4 py-8 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-7xl">
-        <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
+        <header className="mb-8 flex flex-wrap items-center justify-between gap-4 min-w-0">
           <div>
             <p className="text-sm font-semibold text-green-800">GREENBASKET / MANAGER</p>
             <h1 className="mt-2 text-3xl font-bold tracking-tight text-gray-900">
@@ -426,7 +426,7 @@ export default function ManagerDashboard() {
             <p className="mt-2 text-sm text-gray-600">
               {editingStore ? "Update your store information." : "Submit your store details. It will remain pending until an Admin activates it."}
             </p>
-            <form onSubmit={submitStore} className="mt-6 grid gap-4 md:grid-cols-2">
+            <form onSubmit={submitStore} className="mt-6 grid gap-4 md:grid-cols-2 min-w-0">
               <input className={inputClass} placeholder="Store name" required minLength={2} maxLength={100}
                 value={storeForm.name} onChange={(e) => setStoreForm({ ...storeForm, name: e.target.value })} />
               <input className={inputClass} placeholder="Contact number" required
@@ -461,7 +461,7 @@ export default function ManagerDashboard() {
 
         {store && (
           <>
-            <section className="mb-7 grid gap-4 sm:grid-cols-3">
+            <section className="mb-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-3 min-w-0">
               <div className="rounded-2xl border border-gray-200 bg-white p-5">
                 <p className="text-sm text-gray-500">My store</p>
                 <h2 className="mt-2 text-xl font-bold text-gray-900">{store.name}</h2>
@@ -498,7 +498,7 @@ export default function ManagerDashboard() {
                   </div>
 
                   {managerStatsQuery.isLoading ? (
-                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 min-w-0">
                       {[1, 2, 3, 4, 5, 6].map((item) => (
                         <div key={item} className="h-28 animate-pulse rounded-2xl bg-white" />
                       ))}
@@ -512,7 +512,7 @@ export default function ManagerDashboard() {
                       </button>
                     </div>
                   ) : (
-                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 min-w-0">
                       {[
                         ["Total orders", managerStatsQuery.data?.totalOrders ?? 0],
                         ["Pending orders", managerStatsQuery.data?.pendingOrders ?? 0],
@@ -531,7 +531,7 @@ export default function ManagerDashboard() {
                 </section>
 
                 <section className="mb-8 overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-sm">
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 p-6">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 p-6 min-w-0">
                     <div>
                       <h2 className="text-xl font-bold text-gray-900">My store orders</h2>
                       <p className="mt-1 text-sm text-gray-600">
@@ -573,17 +573,17 @@ export default function ManagerDashboard() {
 
                         return (
                           <article key={order._id} className="p-6">
-                            <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+                            <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start min-w-0">
                               <div>
                                 <p className="text-xs uppercase tracking-wide text-gray-400">Order number</p>
-                                <h3 className="mt-1 font-bold text-gray-900">{order.orderNumber}</h3>
+                                <h3 className="mt-1 break-all font-bold text-gray-900">{order.orderNumber}</h3>
                                 <p className="mt-1 text-xs text-gray-500">
                                   {order.createdAt
                                     ? new Date(order.createdAt).toLocaleString()
                                     : "Date unavailable"}
                                 </p>
                               </div>
-                              <div className="flex flex-wrap gap-2 text-xs">
+                              <div className="flex flex-wrap gap-2 text-xs min-w-0">
                                 <span className="rounded-full bg-amber-50 px-3 py-1.5 font-semibold capitalize text-amber-800">
                                   {currentStatus.replaceAll("_", " ")}
                                 </span>
@@ -596,8 +596,8 @@ export default function ManagerDashboard() {
                             <div className="mt-4 space-y-2">
                               {order.items.map((item, index) => (
                                 <div key={`${item.productId}-${index}`}
-                                  className="flex flex-wrap justify-between gap-2 text-sm">
-                                  <span className="text-gray-700">
+                                  className="flex flex-wrap justify-between gap-2 text-sm min-w-0">
+                                  <span className="min-w-0 break-words text-gray-700">
                                     {item.productName} × {item.quantity} {item.unit}
                                   </span>
                                   <span className="font-semibold text-gray-800">
@@ -607,17 +607,17 @@ export default function ManagerDashboard() {
                               ))}
                             </div>
 
-                            <div className="mt-4 flex flex-col justify-between gap-3 border-t border-gray-100 pt-4 sm:flex-row sm:items-center">
+                            <div className="mt-4 flex flex-col justify-between gap-3 border-t border-gray-100 pt-4 sm:flex-row sm:items-center min-w-0">
                               <p className="font-bold text-green-900">
                                 Store items: {managerMoney(
                                   order.items.reduce((sum, item) => sum + item.lineTotal, 0)
                                 )}
                               </p>
                               {canUpdate && (
-                                <label className="flex flex-wrap items-center gap-3 text-sm">
+                                <label className="flex flex-wrap items-center gap-3 text-sm min-w-0">
                                   <span className="font-medium text-gray-600">Update fulfillment:</span>
                                   <select
-                                    className={inputClass + " min-w-48"}
+                                    className={inputClass + " w-full max-w-full sm:w-auto sm:min-w-48"}
                                     value={currentStatus}
                                     disabled={fulfillmentMutation.isPending}
                                     onChange={(event) => {
@@ -651,7 +651,7 @@ export default function ManagerDashboard() {
             <section className="mb-8 rounded-3xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
               <h2 className="text-xl font-bold text-gray-900">{editingProductId ? "Edit product" : "Add a product"}</h2>
               <p className="mt-1 text-sm text-gray-600">Upload an image and enter the product details.</p>
-              <form onSubmit={submitProduct} className="mt-6 grid gap-4 md:grid-cols-2">
+              <form onSubmit={submitProduct} className="mt-6 grid gap-4 md:grid-cols-2 min-w-0">
                 <input className={inputClass} placeholder="Product name" required minLength={2}
                   value={productForm.name} onChange={(e) => setProductForm({ ...productForm, name: e.target.value })} />
                 <select className={inputClass} required value={productForm.categoryId}
@@ -671,7 +671,7 @@ export default function ManagerDashboard() {
                   value={productForm.stock} onChange={(e) => setProductForm({ ...productForm, stock: e.target.value })} />
                 <input className={inputClass} placeholder="SKU (optional)"
                   value={productForm.sku} onChange={(e) => setProductForm({ ...productForm, sku: e.target.value })} />
-                <label className="flex cursor-pointer items-center justify-center rounded-xl border border-dashed border-green-300 bg-green-50 px-4 py-3 text-sm font-semibold text-green-900">
+                <label className="flex cursor-pointer items-center justify-center rounded-xl border border-dashed border-green-300 bg-green-50 px-4 py-3 text-sm font-semibold text-green-900 min-w-0">
                   {uploadMutation.isPending ? "Uploading image..." : imageUrl ? "Image uploaded - choose another" : "Choose product image"}
                   <input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp"
                     disabled={uploadMutation.isPending}
@@ -719,7 +719,7 @@ export default function ManagerDashboard() {
             </section>
 
             <section className="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
-              <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-3 min-w-0">
                 <div>
                   <h2 className="text-xl font-bold text-gray-900">My products</h2>
                   <p className="mt-1 text-sm text-gray-600">Only products belonging to your store are listed here.</p>
@@ -737,7 +737,7 @@ export default function ManagerDashboard() {
                 </p>
               )}
 
-              <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 min-w-0">
                 {products.map((product) => (
                   <article key={product._id} className="overflow-hidden rounded-2xl border border-gray-200">
                     {product.images[0] && (
