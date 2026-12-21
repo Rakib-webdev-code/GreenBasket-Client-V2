@@ -75,7 +75,10 @@ export function SiteHeader({
             <Link onClick={onMenuToggle} className="nav-link" href="/#categories">Categories</Link>
             <Link onClick={onMenuToggle} className="nav-link" href="/products">Shop</Link>
             <Link onClick={onMenuToggle} className="nav-link" href="/#offers">Offers</Link>
-            {user && (
+            <Link href="/#about" onClick={onMenuToggle}>
+  About us
+</Link>
+{user && (
   <Link onClick={onMenuToggle} className="nav-link" href={user.role === "admin" ? "/admin" : user.role === "store_manager" ? "/manager" : "/customer"}>
     Dashboard
   </Link>
