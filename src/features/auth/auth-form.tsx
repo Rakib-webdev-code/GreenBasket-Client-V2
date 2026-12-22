@@ -14,6 +14,7 @@ import { AUTH_QUERY_KEY } from "./use-current-user";
 import { uploadAvatar } from "./upload-avatar";
 import { Icon } from "@/components/ui/icon";
 import { useCartStore } from "@/features/cart/cart-store";
+import { SiteFooter } from "@/components/layout/site-footer";
 
 type AuthMode = "login" | "register";
 
@@ -82,8 +83,10 @@ export function AuthForm({ mode }: AuthFormProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [message, setMessage] = useState("");
+  const notice = !isRegister && typeof window !== "undefined" && new URLSearchParams(window.location.search).get("registered") === "1" ? "Registration successful. Please sign in with your new account." : "";
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [googleScriptReady, setGoogleScriptReady] = useState(false);
+
 
   useEffect(() => {
     return () => {
@@ -93,11 +96,17 @@ export function AuthForm({ mode }: AuthFormProps) {
 
   const finishAuthentication = (user: AuthPayload["user"]) => {
     queryClient.setQueryData(AUTH_QUERY_KEY, user);
+    useCartStore.getState().switchAccount(user.role === "customer" ? user.id : null);
 
     const params = new URLSearchParams(window.location.search);
     const requestedPath = params.get("next");
 
-    let destination = "/";
+    let destination =
+      user.role === "admin"
+        ? "/admin"
+        : user.role === "store_manager"
+          ? "/manager"
+          : "/customer";
 
     if (requestedPath?.startsWith("/") && !requestedPath.startsWith("//")) {
       const requestedUrl = new URL(requestedPath, window.location.origin);
@@ -158,7 +167,15 @@ export function AuthForm({ mode }: AuthFormProps) {
         body: JSON.stringify({ email, password }),
       });
     },
-    onSuccess: (result) => finishAuthentication(result.data.user),
+    onSuccess: async (result) => {
+      if (isRegister) {
+        queryClient.setQueryData(AUTH_QUERY_KEY, null);
+        router.replace("/login?registered=1");
+        router.refresh();
+        return;
+      }
+      finishAuthentication(result.data.user);
+    },
     onError: (error: Error) => {
       setMessage(error.message || "Something went wrong. Please try again.");
     },
@@ -238,6 +255,7 @@ export function AuthForm({ mode }: AuthFormProps) {
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setMessage("");
+
     setFieldErrors({});
 
     const result = isRegister
@@ -276,6 +294,16 @@ export function AuthForm({ mode }: AuthFormProps) {
 
   return (
     <>
+      {notice ? (
+        <div role="status" className="fixed right-4 top-4 z-[100] max-w-sm rounded-xl border border-green-200 bg-green-50 px-5 py-4 text-sm font-medium text-green-900 shadow-lg">
+          {notice}
+        </div>
+      ) : null}
+      {message ? (
+        <div role="alert" className="fixed right-4 top-4 z-[100] max-w-sm rounded-xl border border-red-200 bg-red-50 px-5 py-4 text-sm font-medium text-red-800 shadow-lg">
+          {message}
+        </div>
+      ) : null}
       {googleClientId ? (
         <Script
           src="https://accounts.google.com/gsi/client"
@@ -530,6 +558,13 @@ export function AuthForm({ mode }: AuthFormProps) {
                     At least 6 characters, including uppercase and lowercase letters.
                   </p>
                 )}
+                {!isRegister ? (
+                  <div className="mt-2 text-right">
+                    <Link href="/forgot-password" className="text-xs font-semibold text-[#24583d] hover:underline">
+                      Forgot password?
+                    </Link>
+                  </div>
+                ) : null}
               </div>
 
               {isRegister && (
@@ -561,11 +596,7 @@ export function AuthForm({ mode }: AuthFormProps) {
                 </div>
               )}
 
-              {message && (
-                <div role="alert" className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
-                  {message}
-                </div>
-              )}
+
 
               <button
                 type="submit"
@@ -605,6 +636,7 @@ export function AuthForm({ mode }: AuthFormProps) {
           </div>
         </section>
       </main>
+      <SiteFooter />
     </>
   );
 }

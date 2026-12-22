@@ -6,9 +6,9 @@ import type { ApiProduct, ProductCategory, ProductsResult } from "./product-type
 
 export const PRODUCTS_QUERY_KEY = ["products"] as const;
 
-export function useProducts(search = "", page = 1, categoryId = "") {
+export function useProducts(search = "", page = 1, categoryId = "", sort = "newest") {
   return useQuery({
-    queryKey: [...PRODUCTS_QUERY_KEY, search, page, categoryId],
+    queryKey: [...PRODUCTS_QUERY_KEY, search, page, categoryId, sort],
     queryFn: async () => {
       const params = new URLSearchParams({
         page: String(page),
@@ -17,6 +17,7 @@ export function useProducts(search = "", page = 1, categoryId = "") {
 
       if (search.trim()) params.set("search", search.trim());
       if (categoryId) params.set("categoryId", categoryId);
+      if (sort && sort !== "newest") params.set("sort", sort);
 
       const response = await apiRequest<ProductsResult>(
         `products?${params.toString()}`,

@@ -23,10 +23,11 @@ export default function ProductsPage() {
   const [search, setSearch] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [page, setPage] = useState(1);
+  const [sort, setSort] = useState("newest");
   const [menuOpen, setMenuOpen] = useState(false);
 
   const categoriesQuery = useCategories();
-  const productsQuery = useProducts(search, page, categoryId);
+  const productsQuery = useProducts(search, page, categoryId, sort);
   const products = productsQuery.data?.products ?? [];
   const pagination = productsQuery.data?.pagination;
   const categories = categoriesQuery.data ?? [];
@@ -95,8 +96,23 @@ export default function ProductsPage() {
                 </button>
               ) : null}
             </label>
-            <div className="flex items-center text-sm text-gray-500">
-              {pagination ? `${pagination.total} products found` : "Loading catalogue"}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="text-sm text-gray-500">
+                {pagination ? `${pagination.total} products found` : "Loading catalogue"}
+              </span>
+              <label className="flex items-center gap-2 text-sm text-gray-600">
+                Sort by
+                <select
+                  value={sort}
+                  onChange={(event) => { setSort(event.target.value); setPage(1); }}
+                  className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 outline-none focus:border-green-700"
+                >
+                  <option value="newest">Newest</option>
+                  <option value="oldest">Oldest</option>
+                  <option value="price_asc">Price: low to high</option>
+                  <option value="price_desc">Price: high to low</option>
+                </select>
+              </label>
             </div>
           </div>
 

@@ -7,6 +7,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useCurrentUser } from "@/features/auth/use-current-user";
 import { apiRequest } from "@/lib/api-client";
+import { MetricBars } from "@/components/ui/metric-bars";
 
 type Category = { _id: string; name: string };
 type Store = {
@@ -58,16 +59,20 @@ type StorePayload = {
 type ManagerStats = {
   store: { id: string; name: string; status: string };
   productCount: number;
+  availableProducts: number;
+  lowStockProducts: number;
+  outOfStockProducts: number;
   totalOrders: number;
   pendingOrders: number;
   processingOrders: number;
-  deliveredOrders: number;
+  completedOrders: number;
   revenue: number;
 };
 
 type ManagerOrder = {
   _id: string;
   orderNumber: string;
+  customerId?: { name?: string; email?: string } | string | null;
   items: Array<{
     productId: string;
     productName: string;
@@ -103,6 +108,7 @@ const fulfillmentOptions = [
   "ready_for_delivery",
   "out_for_delivery",
   "delivered",
+  "cancelled",
 ];
 
 const inputClass =
@@ -402,16 +408,12 @@ export default function ManagerDashboard() {
           </Link>
         </header>
 
-        {message && (
-          <div role="status" className="mb-5 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">
-            {message}
-          </div>
-        )}
-        {errorMessage && (
-          <div role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-            {errorMessage}
-          </div>
-        )}
+        {message ? (
+          <div role="status" className="fixed right-4 top-4 z-[100] max-w-sm rounded-xl border border-green-200 bg-green-50 px-5 py-4 text-sm font-medium text-green-900 shadow-lg">{message}</div>
+        ) : null}
+        {errorMessage ? (
+          <div role="alert" className="fixed right-4 top-4 z-[101] max-w-sm rounded-xl border border-red-200 bg-red-50 px-5 py-4 text-sm font-medium text-red-800 shadow-lg">{errorMessage}</div>
+        ) : null}
 
         {storeQuery.isLoading && <p className="rounded-xl bg-white p-5">Loading store information...</p>}
         {storeQuery.isError && !store && (
@@ -498,7 +500,7 @@ export default function ManagerDashboard() {
                   </div>
 
                   {managerStatsQuery.isLoading ? (
-                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 min-w-0">
+                    <div className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                       {[1, 2, 3, 4, 5, 6].map((item) => (
                         <div key={item} className="h-28 animate-pulse rounded-2xl bg-white" />
                       ))}
@@ -512,14 +514,17 @@ export default function ManagerDashboard() {
                       </button>
                     </div>
                   ) : (
-                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 min-w-0">
+                    <>
+                    <div className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                       {[
+                        ["Total products", managerStatsQuery.data?.productCount ?? 0],
+                        ["Available products", managerStatsQuery.data?.availableProducts ?? 0],
+                        ["Low stock products", managerStatsQuery.data?.lowStockProducts ?? 0],
+                        ["Out of stock products", managerStatsQuery.data?.outOfStockProducts ?? 0],
                         ["Total orders", managerStatsQuery.data?.totalOrders ?? 0],
                         ["Pending orders", managerStatsQuery.data?.pendingOrders ?? 0],
-                        ["Processing orders", managerStatsQuery.data?.processingOrders ?? 0],
-                        ["Delivered orders", managerStatsQuery.data?.deliveredOrders ?? 0],
-                        ["Total products", managerStatsQuery.data?.productCount ?? 0],
-                        ["Store revenue", managerMoney(managerStatsQuery.data?.revenue ?? 0)],
+                        ["Completed orders", managerStatsQuery.data?.completedOrders ?? 0],
+                        ["Total sales", managerMoney(managerStatsQuery.data?.revenue ?? 0)],
                       ].map(([label, value]) => (
                         <div key={String(label)} className="rounded-2xl border border-gray-200 bg-white p-5">
                           <p className="text-sm text-gray-500">{label}</p>
@@ -527,6 +532,25 @@ export default function ManagerDashboard() {
                         </div>
                       ))}
                     </div>
+                    <div className="mt-5 grid gap-4 lg:grid-cols-2">
+                      <MetricBars
+                        title="Inventory health"
+                        items={[
+                          { label: "Available", value: managerStatsQuery.data?.availableProducts ?? 0, color: "green" },
+                          { label: "Low stock", value: managerStatsQuery.data?.lowStockProducts ?? 0, color: "amber" },
+                          { label: "Out of stock", value: managerStatsQuery.data?.outOfStockProducts ?? 0, color: "red" },
+                        ]}
+                      />
+                      <MetricBars
+                        title="Order progress"
+                        items={[
+                          { label: "Pending", value: managerStatsQuery.data?.pendingOrders ?? 0, color: "amber" },
+                          { label: "Processing", value: managerStatsQuery.data?.processingOrders ?? 0, color: "blue" },
+                          { label: "Completed", value: managerStatsQuery.data?.completedOrders ?? 0, color: "green" },
+                        ]}
+                      />
+                    </div>
+                    </>
                   )}
                 </section>
 
@@ -581,6 +605,11 @@ export default function ManagerDashboard() {
                                   {order.createdAt
                                     ? new Date(order.createdAt).toLocaleString()
                                     : "Date unavailable"}
+                                </p>
+                                <p className="mt-1 text-sm text-gray-600">
+                                  Customer: {order.customerId && typeof order.customerId === "object"
+                                    ? `${order.customerId.name ?? "Customer"}${order.customerId.email ? ` (${order.customerId.email})` : ""}`
+                                    : "Customer"}
                                 </p>
                               </div>
                               <div className="flex flex-wrap gap-2 text-xs min-w-0">
@@ -746,7 +775,7 @@ export default function ManagerDashboard() {
                     <div className="p-4">
                       <h3 className="font-bold text-gray-900">{product.name}</h3>
                       <p className="mt-1 text-sm text-gray-500">
-                        ÃƒÂ Ã‚Â§Ã‚Â³{product.price} / {product.unit}
+                        ৳{product.price} / {product.unit}
                       </p>
                       <p className="mt-1 text-sm text-gray-600">Stock: {product.stock}</p>
                       <p className="mt-1 text-xs capitalize text-gray-500">

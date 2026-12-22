@@ -101,29 +101,27 @@ export function ProductSection({
                   </Link>
                   <span className="product-tag">{product.tag || "FRESH"}</span>
                   <button
-                    className="wishlist-button"
-                    aria-label={`Add ${product.name} to wishlist`}
-                    type="button"
-                  >
-                    <Icon name="heart" size={18} />
-                  </button>
-                  <button
                     className="quick-add"
                     onClick={() => onAddToCart(String(product.id))}
+                    disabled={product.isAvailable === false}
                     type="button"
                   >
-                    <Icon name="plus" size={17} /> Quick add
+                    <Icon name="plus" size={17} /> {product.isAvailable === false ? "Out of stock" : "Quick add"}
                   </button>
                 </div>
 
                 <div className="product-info">
                   <span className="product-category">{product.category}</span>
                   <h3>{product.name}</h3>
+                  <p className="mt-1 text-xs text-gray-500">Store: {product.storeName ?? "Partner store"}</p>
+                  <p className={`mt-1 text-xs font-semibold ${product.isAvailable === false ? "text-red-600" : "text-green-700"}`}>
+                    {product.isAvailable === false ? "Currently unavailable" : `${product.stock ?? "In stock"} ${product.stock === undefined ? "" : `${product.unit} available`}`}
+                  </p>
                   <div className="product-bottom">
                     <div>
-                      <strong>Ã Â§Â³{product.price}</strong>
+                      <strong>৳{product.price}</strong>
                       {product.oldPrice > product.price ? (
-                        <del>Ã Â§Â³{product.oldPrice}</del>
+                        <del>৳{product.oldPrice}</del>
                       ) : null}
                       <small> / {product.unit}</small>
                     </div>
@@ -131,6 +129,7 @@ export function ProductSection({
                       className="add-button"
                       onClick={() => onAddToCart(String(product.id))}
                       aria-label={`Add ${product.name} to cart`}
+                      disabled={product.isAvailable === false}
                       type="button"
                     >
                       <Icon name="plus" size={20} />
@@ -156,7 +155,7 @@ export function ProductSection({
           </div>
         ) : (
           <div className="empty-products">
-            <span>Ã°Å¸Â¥Â¬</span>
+            <span>🛒</span>
             <h3>No products found</h3>
             <p>
               {search || activeCategory !== "All"

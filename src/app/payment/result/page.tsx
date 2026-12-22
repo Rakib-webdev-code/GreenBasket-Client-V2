@@ -76,6 +76,8 @@ export default function PaymentResultPage() {
   useEffect(() => {
     if (!verifiedPaid) return;
 
+    window.sessionStorage.removeItem("greenbasket-pending-order");
+
     if (useCartStore.persist.hasHydrated()) {
       useCartStore.getState().clearCart();
       return;
@@ -180,7 +182,7 @@ export default function PaymentResultPage() {
             Customer Dashboard
           </Link>
           <Link
-            href="/shop"
+            href="/products"
             className="inline-flex justify-center rounded-lg border border-gray-200 px-6 py-3 text-sm font-semibold text-gray-700 transition hover:bg-gray-50"
           >
             Continue shopping

@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Image from "next/image";
 
@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/api-client";
+import { useCartStore } from "@/features/cart/cart-store";
 import { Icon } from "../ui/icon";
 import { useCurrentUser, AUTH_QUERY_KEY } from "@/features/auth/use-current-user";
 
@@ -36,6 +37,7 @@ export function SiteHeader({
         method: "POST",
       }),
     onSettled: () => {
+      useCartStore.getState().switchAccount(null);
       queryClient.setQueryData(AUTH_QUERY_KEY, null);
       setAccountOpen(false);
       router.replace("/");
@@ -56,7 +58,7 @@ export function SiteHeader({
         <div className="site-container announcement-inner">
           <span>Fresh groceries, delivered with love.</span>
           <span className="announcement-right">
-            <span>Free delivery on orders over BDT 999</span>
+            <span>Free delivery on orders over BDT 1,500</span>
             <span className="announcement-divider">|</span>
             <span>Need help? +880 1700-000000</span>
           </span>
@@ -74,12 +76,17 @@ export function SiteHeader({
             <Link onClick={onMenuToggle} className="nav-link active" href="/">Home</Link>
             <Link onClick={onMenuToggle} className="nav-link" href="/#categories">Categories</Link>
             <Link onClick={onMenuToggle} className="nav-link" href="/products">Shop</Link>
-            <Link onClick={onMenuToggle} className="nav-link" href="/#offers">Offers</Link>
-{user && (
-  <Link onClick={onMenuToggle} className="nav-link" href={user.role === "admin" ? "/admin" : user.role === "store_manager" ? "/manager" : "/customer"}>
-    Dashboard
-  </Link>
-)}
+            {!isPending && !user ? (
+              <>
+                <Link onClick={onMenuToggle} className="nav-link" href="/login">Login</Link>
+                <Link onClick={onMenuToggle} className="nav-link" href="/register">Register</Link>
+              </>
+            ) : null}
+            {user ? (
+              <Link onClick={onMenuToggle} className="nav-link" href={user.role === "admin" ? "/admin" : user.role === "store_manager" ? "/manager" : "/customer"}>
+                Dashboard
+              </Link>
+            ) : null}
           </nav>
 
           <div className="header-actions">
@@ -104,17 +111,10 @@ export function SiteHeader({
             </label>
 
             <button
+              type="button"
               className="icon-button cart-button"
               aria-label={`Shopping cart, ${cartCount} items`}
-              onClick={() => {
-                if (window.location.pathname !== "/") {
-                  router.push("/#products");
-                } else {
-                  document.getElementById("products")?.scrollIntoView({
-                    behavior: "smooth",
-                  });
-                }
-              }}
+              onClick={() => router.push("/cart")}
             >
               <Icon name="cart" />
               <span className="cart-count">{cartCount}</span>

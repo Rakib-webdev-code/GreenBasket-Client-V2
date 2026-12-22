@@ -4,23 +4,28 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useCartStore } from "@/features/cart/cart-store";
 import { apiRequest } from "@/lib/api-client";
+import { clientEnv } from "@/lib/env";
+import { useCurrentUser } from "@/features/auth/use-current-user";
+import { useRouter } from "next/navigation";
 
 interface ApiProduct {
   _id: string;
   name: string;
   price: number;
+  compareAtPrice?: number;
   stock: number;
   isActive: boolean;
-}
-
-interface ProductsResult {
-  products: ApiProduct[];
+  storeId?: { name: string } | string;
 }
 
 interface CreatedOrder {
   _id: string;
   orderNumber: string;
+  subtotal: number;
+  discountAmount: number;
+  deliveryFee: number;
   totalAmount: number;
+  paymentMethod?: PaymentMethod;
 }
 
 interface PaymentSession {
@@ -32,6 +37,8 @@ interface PaymentSession {
 type PaymentMethod = "cod" | "sslcommerz";
 
 export default function CheckoutPage() {
+  const router = useRouter();
+  const { data: user, isPending: authPending } = useCurrentUser();
   const items = useCartStore((state) => state.items);
   const clearCart = useCartStore((state) => state.clearCart);
 
@@ -45,30 +52,132 @@ export default function CheckoutPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState<CreatedOrder | null>(null);
   const [createdOrder, setCreatedOrder] = useState<CreatedOrder | null>(null);
+  const [pendingOrderRestored, setPendingOrderRestored] = useState(false);
 
   useEffect(() => {
-    useCartStore.persist.rehydrate();
 
     let active = true;
 
-    async function load() {
+    Promise.resolve().then(() => {
+      if (!active) return;
+
       try {
-        const result = await apiRequest<ProductsResult>("products?limit=100");
-        if (active) setProducts(result.data.products ?? []);
+        const stored = window.sessionStorage.getItem("greenbasket-pending-order");
+        if (stored) {
+          const parsed = JSON.parse(stored) as {
+            order?: CreatedOrder;
+            paymentMethod?: PaymentMethod;
+          };
+
+          if (parsed.order?._id && parsed.order.orderNumber) {
+            setCreatedOrder(parsed.order);
+            setPaymentMethod(
+              parsed.paymentMethod === "sslcommerz" || parsed.order.paymentMethod === "sslcommerz"
+                ? "sslcommerz"
+                : "cod",
+            );
+          }
+        }
+      } catch {
+        window.sessionStorage.removeItem("greenbasket-pending-order");
+      } finally {
+        setPendingOrderRestored(true);
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!pendingOrderRestored) return;
+    if (createdOrder) {
+      window.sessionStorage.setItem(
+        "greenbasket-pending-order",
+        JSON.stringify({ order: createdOrder, paymentMethod }),
+      );
+    } else {
+      window.sessionStorage.removeItem("greenbasket-pending-order");
+    }
+  }, [createdOrder, paymentMethod, pendingOrderRestored]);
+
+  useEffect(() => {
+    if (authPending) return;
+    if (!user) {
+      router.replace(`/login?next=${encodeURIComponent("/checkout")}`);
+      return;
+    }
+    if (user.role !== "customer") router.replace("/");
+  }, [authPending, user, router]);
+
+  const cartProductIds = useMemo(
+    () => Object.keys(items).filter((id) => /^[a-f\d]{24}$/i.test(id)),
+    [items],
+  );
+
+  const cartProductIdsKey = cartProductIds.slice().sort().join(",");
+
+  useEffect(() => {
+    if (authPending || !user || user.role !== "customer") return;
+
+    let active = true;
+
+    async function loadProducts() {
+      setLoading(true);
+      setError("");
+
+      try {
+        if (!cartProductIds.length) {
+          if (active) setProducts([]);
+          return;
+        }
+
+        const results = await Promise.allSettled(
+          cartProductIds.map((id) =>
+            apiRequest<ApiProduct>(`products/${encodeURIComponent(id)}`),
+          ),
+        );
+
+        if (!active) return;
+
+        const loadedProducts: ApiProduct[] = [];
+        let failedCount = 0;
+
+        for (const result of results) {
+          if (result.status === "fulfilled" && result.value.data) {
+            loadedProducts.push(result.value.data);
+          } else {
+            failedCount += 1;
+          }
+        }
+
+        setProducts(loadedProducts);
+
+        if (failedCount > 0) {
+          setError(
+            `${failedCount} cart item(s) could not be loaded. Please review your cart.`,
+          );
+        }
       } catch (err) {
         if (active) {
-          setError(err instanceof Error ? err.message : "Could not load checkout items.");
+          setError(
+            err instanceof Error ? err.message : "Could not load checkout items.",
+          );
         }
       } finally {
         if (active) setLoading(false);
       }
     }
 
-    void load();
+    void loadProducts();
+
     return () => {
       active = false;
     };
-  }, []);
+  // cartProductIdsKey changes only when product IDs change, not quantities.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authPending, user, cartProductIdsKey]);
 
   const cartItems = useMemo(
     () =>
@@ -81,9 +190,14 @@ export default function CheckoutPage() {
   );
 
   const subtotal = cartItems.reduce(
-    (sum, item) => sum + (item.product?.price ?? 0) * item.quantity,
+    (sum, item) => sum + ((item.product?.compareAtPrice ?? item.product?.price) ?? 0) * item.quantity,
     0,
   );
+  const discountAmount = cartItems.reduce(
+    (sum, item) => sum + Math.max(0, (item.product?.compareAtPrice ?? item.product?.price ?? 0) - (item.product?.price ?? 0)) * item.quantity,
+    0,
+  );
+  const estimatedDeliveryFee = subtotal - discountAmount >= clientEnv.freeDeliveryThresholdBdt ? 0 : clientEnv.deliveryFeeBdt;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -118,6 +232,7 @@ export default function CheckoutPage() {
               productId,
               quantity,
             })),
+            paymentMethod,
             deliveryAddress: { customerName, contactNumber, address },
           }),
         });
@@ -129,6 +244,8 @@ export default function CheckoutPage() {
       if (paymentMethod === "cod") {
         setSuccess(order);
         clearCart();
+        setCreatedOrder(null);
+        window.sessionStorage.removeItem("greenbasket-pending-order");
         return;
       }
 
@@ -156,7 +273,11 @@ export default function CheckoutPage() {
     }
   }
 
-  if (loading) {
+  if (authPending || !user || user.role !== "customer") {
+    return <main className="flex min-h-[60vh] items-center justify-center px-4"><p className="animate-pulse text-sm font-medium text-green-800">Preparing secure checkout...</p></main>;
+  }
+
+  if (!pendingOrderRestored || loading) {
     return <main className="mx-auto max-w-3xl px-4 py-16">Loading checkout...</main>;
   }
 
@@ -207,7 +328,7 @@ export default function CheckoutPage() {
       {cartItems.length === 0 && !createdOrder ? (
         <section className="mt-8 rounded-2xl border p-8 text-center">
           <h2 className="text-xl font-semibold">Your cart is empty</h2>
-          <Link href="/shop" className="mt-5 inline-block text-green-700 hover:underline">
+          <Link href="/products" className="mt-5 inline-block text-green-700 hover:underline">
             Browse products
           </Link>
         </section>
@@ -326,7 +447,7 @@ export default function CheckoutPage() {
                     {item.product?.name ?? "Unavailable product"} x {item.quantity}
                   </span>
                   <span className="shrink-0 font-medium">
-                    BDT {((item.product?.price ?? 0) * item.quantity).toFixed(2)}
+                    ৳{((item.product?.price ?? 0) * item.quantity).toFixed(2)}
                   </span>
                 </div>
               ))}
@@ -337,12 +458,23 @@ export default function CheckoutPage() {
               )}
             </div>
             <div className="my-4 border-t" />
-            <div className="flex justify-between font-bold">
-              <span>Subtotal</span>
-              <span>BDT {subtotal.toFixed(2)}</span>
+            <div className="space-y-3 text-sm">
+              <div className="flex justify-between"><span>Original subtotal</span><span>৳{subtotal.toFixed(2)}</span></div>
+              <div className="flex justify-between text-green-700"><span>Discount</span><span>−৳{discountAmount.toFixed(2)}</span></div>
+              <div className="flex justify-between"><span>Estimated delivery</span><span>{estimatedDeliveryFee === 0 ? "Free" : `৳${estimatedDeliveryFee.toFixed(2)}`}</span></div>
             </div>
+            <div className="my-4 border-t" />
+            <div className="flex justify-between font-bold">
+              <span>Estimated total</span>
+              <span>৳{(subtotal - discountAmount + estimatedDeliveryFee).toFixed(2)}</span>
+            </div>
+            {createdOrder ? (
+              <p className="mt-3 rounded-lg bg-green-50 p-3 text-xs text-green-800">
+                Server total: ৳{createdOrder.totalAmount.toFixed(2)}
+              </p>
+            ) : null}
             <p className="mt-3 text-xs text-gray-500">
-              Final amount is calculated and verified by the server.
+              Delivery fee and final amount are verified by the server. Free delivery applies to orders of ৳{clientEnv.freeDeliveryThresholdBdt.toLocaleString("en-BD")} or more.
             </p>
             <Link href="/cart" className="mt-5 inline-block text-sm text-green-700 hover:underline">
               Back to cart

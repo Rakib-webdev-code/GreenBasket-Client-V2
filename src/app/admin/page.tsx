@@ -1,10 +1,11 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/api-client";
 import { useCurrentUser } from "@/features/auth/use-current-user";
+import { MetricBars } from "@/components/ui/metric-bars";
 
 interface AdminOverview {
   users: {
@@ -52,6 +53,7 @@ interface AdminTransaction {
   paymentStatus: "pending" | "paid" | "failed" | "refunded";
   totalAmount: number;
   createdAt?: string;
+  paidAt?: string | null;
   customerId: TransactionCustomer | string | null;
 }
 
@@ -85,6 +87,50 @@ interface ManagersResponse {
   };
 }
 
+interface AdminStore {
+  _id: string;
+  name: string;
+  status: "pending" | "active" | "inactive";
+  managerId?: { name?: string; email?: string } | string | null;
+  createdAt?: string;
+  address?: {
+    city?: string;
+    district?: string;
+    addressLine?: string;
+  };
+}
+
+interface AdminStoresResponse {
+  stores: AdminStore[];
+  meta: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+}
+
+interface AdminProduct {
+  _id: string;
+  name: string;
+  price: number;
+  stock: number;
+  isActive: boolean;
+  isFeatured: boolean;
+  createdAt?: string;
+  storeId?: { name?: string } | string | null;
+  categoryId?: { name?: string } | string | null;
+}
+
+interface AdminProductsResponse {
+  products: AdminProduct[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+}
 interface ManagerAction {
   id: string;
   action: "approval" | "status";
@@ -126,7 +172,7 @@ function statusClass(status?: string) {
 }
 
 const formatAdminMoney = (amount: number) =>
-  `৳${Number(amount || 0).toLocaleString("en-BD", {
+  `à§³${Number(amount || 0).toLocaleString("en-BD", {
     maximumFractionDigits: 2
   })}`;
 
@@ -184,6 +230,39 @@ export default function AdminDashboardPage() {
     queryFn: async () => {
       const response = await apiRequest<ManagersResponse>(
         "admin/managers?page=1&limit=100"
+      );
+      return response.data;
+    },
+    enabled: isAdmin,
+    retry: false
+  });
+  const [storePage, setStorePage] = useState(1);
+  const [storeStatus, setStoreStatus] = useState("");
+  const [productPage, setProductPage] = useState(1);
+
+  const storesQuery = useQuery({
+    queryKey: ["admin", "stores", storePage, storeStatus],
+    queryFn: async () => {
+      const params = new URLSearchParams({
+        page: String(storePage),
+        limit: "10"
+      });
+      if (storeStatus) params.set("status", storeStatus);
+
+      const response = await apiRequest<AdminStoresResponse>(
+        `stores/admin/all?${params.toString()}`
+      );
+      return response.data;
+    },
+    enabled: isAdmin,
+    retry: false
+  });
+
+  const productsQuery = useQuery({
+    queryKey: ["admin", "products", productPage],
+    queryFn: async () => {
+      const response = await apiRequest<AdminProductsResponse>(
+        `products/admin/all?page=${productPage}&limit=10`
       );
       return response.data;
     },
@@ -260,6 +339,43 @@ export default function AdminDashboardPage() {
     }
   });
 
+  const storeStatusMutation = useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: "active" | "inactive" }) =>
+      apiRequest(`stores/${encodeURIComponent(id)}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({ status })
+      }),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["admin", "stores"] }),
+        queryClient.invalidateQueries({ queryKey: ["admin", "overview"] })
+      ]);
+    }
+  });
+
+  const productStatusMutation = useMutation({
+    mutationFn: async ({ id, isActive }: { id: string; isActive: boolean }) =>
+      apiRequest(`products/${encodeURIComponent(id)}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({ isActive })
+      }),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["admin", "products"] }),
+        queryClient.invalidateQueries({ queryKey: ["admin", "overview"] })
+      ]);
+    }
+  });
+
+  const productFeaturedMutation = useMutation({
+    mutationFn: async ({ id, isFeatured }: { id: string; isFeatured: boolean }) =>
+      apiRequest(`products/${encodeURIComponent(id)}/featured`, {
+        method: "PATCH",
+        body: JSON.stringify({ isFeatured })
+      }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ["admin", "products"] })
+  });
   if (userLoading || (!user && !userError)) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#faf9f4] p-6">
@@ -393,6 +509,7 @@ export default function AdminDashboardPage() {
               Could not load order analytics. Please refresh.
             </div>
           ) : analyticsQuery.data ? (
+            <>
             <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
               <StatCard title="Total Orders" value={analyticsQuery.data.orders.total} description="All marketplace orders" />
               <StatCard title="Delivered Orders" value={analyticsQuery.data.orders.delivered} description="Fully delivered orders" />
@@ -406,6 +523,17 @@ export default function AdminDashboardPage() {
                 <p className="mt-2 text-xs text-gray-500">Paid orders only</p>
               </div>
             </div>
+            <div className="mt-5">
+              <MetricBars
+                title="Order status distribution"
+                items={[
+                  { label: "Pending", value: analyticsQuery.data.orders.pending, color: "amber" },
+                  { label: "Delivered", value: analyticsQuery.data.orders.delivered, color: "green" },
+                  { label: "Paid", value: analyticsQuery.data.orders.paid, color: "blue" },
+                ]}
+              />
+            </div>
+            </>
           ) : null}
         </section>
 
@@ -511,11 +639,11 @@ export default function AdminDashboardPage() {
                               {customer?.name ?? "Customer"}
                             </p>
                             <p className="mt-1 text-xs text-gray-500">
-                              {customer?.email ?? "—"}
+                              {customer?.email ?? "â€”"}
                             </p>
                           </td>
                           <td className="px-5 py-4 text-xs text-gray-600">
-                            {transaction.transactionId || "—"}
+                            {transaction.transactionId || "â€”"}
                           </td>
                           <td className="px-5 py-4 text-gray-700">
                             {transaction.paymentMethod === "sslcommerz"
@@ -531,9 +659,11 @@ export default function AdminDashboardPage() {
                             </span>
                           </td>
                           <td className="px-5 py-4 text-gray-600">
-                            {transaction.createdAt
-                              ? new Date(transaction.createdAt).toLocaleDateString()
-                              : "—"}
+                            {transaction.paidAt
+                              ? new Date(transaction.paidAt).toLocaleString()
+                              : transaction.createdAt
+                                ? new Date(transaction.createdAt).toLocaleString()
+                                : "â€”"}
                           </td>
                         </tr>
                       );
@@ -630,7 +760,7 @@ export default function AdminDashboardPage() {
                           <td className="px-5 py-4 text-gray-600">
                             {manager.createdAt
                               ? new Date(manager.createdAt).toLocaleDateString()
-                              : "Ã¢â‚¬â€"}
+                              : "â€”"}
                           </td>
                           <td className="px-5 py-4">
                             <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${statusClass(manager.managerApprovalStatus)}`}>
@@ -797,6 +927,297 @@ export default function AdminDashboardPage() {
                 </table>
               </div>
             </div>
+          )}
+        </section>
+        <section className="mt-10">
+          <div className="mb-4">
+            <h2 className="text-xl font-bold text-[#173b29]">Store Management</h2>
+            <p className="mt-1 text-sm text-gray-500">
+              Review registered stores and control their marketplace availability.
+            </p>
+          </div>
+
+          <div className={`${cardClass} mb-4`}>
+            <select
+              value={storeStatus}
+              onChange={(event) => {
+                setStoreStatus(event.target.value);
+                setStorePage(1);
+              }}
+              aria-label="Filter stores by status"
+              className="w-full rounded-lg border border-[#dce5d9] bg-white px-3 py-2 text-sm sm:max-w-xs"
+            >
+              <option value="">All stores</option>
+              <option value="pending">Pending approval</option>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+            </select>
+          </div>
+
+          {storesQuery.isLoading ? (
+            <div className={cardClass}>Loading stores...</div>
+          ) : storesQuery.isError ? (
+            <div className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
+              Could not load stores. Please refresh.
+            </div>
+          ) : (storesQuery.data?.stores ?? []).length === 0 ? (
+            <div className={`${cardClass} py-10 text-center text-sm text-gray-500`}>
+              No stores found for this filter.
+            </div>
+          ) : (
+            <div className="overflow-hidden rounded-2xl border border-[#e9ede7] bg-white">
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[760px] text-left text-sm">
+                  <thead className="bg-[#f1f5ef] text-xs uppercase tracking-wide text-gray-600">
+                    <tr>
+                      <th className="px-5 py-4">Store</th>
+                      <th className="px-5 py-4">Manager</th>
+                      <th className="px-5 py-4">Location</th>
+                      <th className="px-5 py-4">Status</th>
+                      <th className="px-5 py-4">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#e9ede7]">
+                    {(storesQuery.data?.stores ?? []).map((store) => {
+                      const manager =
+                        typeof store.managerId === "object" && store.managerId
+                          ? store.managerId
+                          : null;
+                      const nextStatus = store.status === "active" ? "inactive" : "active";
+                      const busy =
+                        storeStatusMutation.isPending &&
+                        storeStatusMutation.variables?.id === store._id;
+
+                      return (
+                        <tr key={store._id}>
+                          <td className="px-5 py-4 font-semibold text-gray-800">
+                            {store.name}
+                          </td>
+                          <td className="px-5 py-4">
+                            <p className="font-medium text-gray-800">{manager?.name ?? "Manager"}</p>
+                            <p className="mt-1 text-xs text-gray-500">{manager?.email ?? "—"}</p>
+                          </td>
+                          <td className="px-5 py-4 text-gray-600">
+                            {store.address?.city ?? store.address?.district ?? "—"}
+                          </td>
+                          <td className="px-5 py-4">
+                            <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${statusClass(store.status)}`}>
+                              {store.status}
+                            </span>
+                          </td>
+                          <td className="px-5 py-4">
+                            <button
+                              type="button"
+                              disabled={storeStatusMutation.isPending}
+                              onClick={() => {
+                                const confirmed = window.confirm(
+                                  `${nextStatus === "active" ? "Activate" : "Deactivate"} ${store.name}?`
+                                );
+                                if (confirmed) {
+                                  storeStatusMutation.mutate({
+                                    id: store._id,
+                                    status: nextStatus
+                                  });
+                                }
+                              }}
+                              className={`${buttonClass} ${
+                                nextStatus === "active"
+                                  ? "bg-[#24583d] text-white"
+                                  : "border border-red-200 bg-white text-red-700"
+                              }`}
+                            >
+                              {busy ? "Saving..." : nextStatus === "active" ? "Activate" : "Deactivate"}
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#e9ede7] px-4 py-4">
+                <span className="text-sm text-gray-500">
+                  {storesQuery.data?.meta.total ?? 0} stores
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={storePage <= 1 || storesQuery.isFetching}
+                    onClick={() => setStorePage((page) => Math.max(1, page - 1))}
+                    className={`${buttonClass} border border-[#dce5d9] bg-white text-[#24583d]`}
+                  >
+                    Previous
+                  </button>
+                  <span className="text-sm text-gray-600">
+                    {storesQuery.data?.meta.page ?? 1} / {Math.max(1, storesQuery.data?.meta.totalPages ?? 1)}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={storePage >= (storesQuery.data?.meta.totalPages ?? 1) || storesQuery.isFetching}
+                    onClick={() => setStorePage((page) => page + 1)}
+                    className={`${buttonClass} border border-[#dce5d9] bg-white text-[#24583d]`}
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {(storeStatusMutation.isError) && (
+            <p className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">
+              Store status update failed. Please try again.
+            </p>
+          )}
+          {storeStatusMutation.isSuccess && (
+            <p className="mt-3 rounded-lg bg-green-50 p-3 text-sm text-green-800">
+              Store status updated successfully.
+            </p>
+          )}
+        </section>
+
+        <section className="mt-10">
+          <div className="mb-4">
+            <h2 className="text-xl font-bold text-[#173b29]">Product Management</h2>
+            <p className="mt-1 text-sm text-gray-500">
+              Monitor marketplace products, availability and featured listings.
+            </p>
+          </div>
+
+          {productsQuery.isLoading ? (
+            <div className={cardClass}>Loading products...</div>
+          ) : productsQuery.isError ? (
+            <div className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
+              Could not load products. Please refresh.
+            </div>
+          ) : (productsQuery.data?.products ?? []).length === 0 ? (
+            <div className={`${cardClass} py-10 text-center text-sm text-gray-500`}>
+              No products found.
+            </div>
+          ) : (
+            <div className="overflow-hidden rounded-2xl border border-[#e9ede7] bg-white">
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[850px] text-left text-sm">
+                  <thead className="bg-[#f1f5ef] text-xs uppercase tracking-wide text-gray-600">
+                    <tr>
+                      <th className="px-5 py-4">Product</th>
+                      <th className="px-5 py-4">Store</th>
+                      <th className="px-5 py-4">Price</th>
+                      <th className="px-5 py-4">Stock</th>
+                      <th className="px-5 py-4">Availability</th>
+                      <th className="px-5 py-4">Featured</th>
+                      <th className="px-5 py-4">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#e9ede7]">
+                    {(productsQuery.data?.products ?? []).map((product) => {
+                      const storeName =
+                        typeof product.storeId === "object" && product.storeId
+                          ? product.storeId.name
+                          : undefined;
+                      const busy =
+                        (productStatusMutation.isPending &&
+                          productStatusMutation.variables?.id === product._id) ||
+                        (productFeaturedMutation.isPending &&
+                          productFeaturedMutation.variables?.id === product._id);
+
+                      return (
+                        <tr key={product._id}>
+                          <td className="px-5 py-4">
+                            <p className="font-semibold text-gray-800">{product.name}</p>
+                            <p className="mt-1 text-xs text-gray-500">
+                              {typeof product.categoryId === "object" && product.categoryId
+                                ? product.categoryId.name
+                                : "Product"}
+                            </p>
+                          </td>
+                          <td className="px-5 py-4 text-gray-700">{storeName ?? "—"}</td>
+                          <td className="px-5 py-4 font-semibold text-gray-800">
+                            {formatAdminMoney(product.price)}
+                          </td>
+                          <td className="px-5 py-4 text-gray-700">{product.stock}</td>
+                          <td className="px-5 py-4">
+                            <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${statusClass(product.isActive ? "active" : "inactive")}`}>
+                              {product.isActive ? "Active" : "Inactive"}
+                            </span>
+                          </td>
+                          <td className="px-5 py-4 text-gray-700">
+                            {product.isFeatured ? "Featured" : "Standard"}
+                          </td>
+                          <td className="px-5 py-4">
+                            <div className="flex flex-wrap gap-2">
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => productStatusMutation.mutate({
+                                  id: product._id,
+                                  isActive: !product.isActive
+                                })}
+                                className={`${buttonClass} ${
+                                  product.isActive
+                                    ? "border border-red-200 bg-white text-red-700"
+                                    : "bg-[#24583d] text-white"
+                                }`}
+                              >
+                                {busy ? "Saving..." : product.isActive ? "Disable" : "Enable"}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => productFeaturedMutation.mutate({
+                                  id: product._id,
+                                  isFeatured: !product.isFeatured
+                                })}
+                                className={`${buttonClass} border border-[#dce5d9] bg-white text-[#24583d]`}
+                              >
+                                {product.isFeatured ? "Unfeature" : "Feature"}
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#e9ede7] px-4 py-4">
+                <span className="text-sm text-gray-500">
+                  {productsQuery.data?.pagination.total ?? 0} products
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={productPage <= 1 || productsQuery.isFetching}
+                    onClick={() => setProductPage((page) => Math.max(1, page - 1))}
+                    className={`${buttonClass} border border-[#dce5d9] bg-white text-[#24583d]`}
+                  >
+                    Previous
+                  </button>
+                  <span className="text-sm text-gray-600">
+                    {productsQuery.data?.pagination.page ?? 1} / {Math.max(1, productsQuery.data?.pagination.totalPages ?? 1)}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={productPage >= (productsQuery.data?.pagination.totalPages ?? 1) || productsQuery.isFetching}
+                    onClick={() => setProductPage((page) => page + 1)}
+                    className={`${buttonClass} border border-[#dce5d9] bg-white text-[#24583d]`}
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {(productStatusMutation.isError || productFeaturedMutation.isError) && (
+            <p className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">
+              Product update failed. Please try again.
+            </p>
+          )}
+          {(productStatusMutation.isSuccess || productFeaturedMutation.isSuccess) && (
+            <p className="mt-3 rounded-lg bg-green-50 p-3 text-sm text-green-800">
+              Product information updated successfully.
+            </p>
           )}
         </section>
         <footer className="mt-10 border-t border-[#e9ede7] pt-5 text-center text-xs text-gray-500">

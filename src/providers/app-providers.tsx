@@ -1,22 +1,52 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useCurrentUser } from "@/features/auth/use-current-user";
 import { useCartStore } from "@/features/cart/cart-store";
-import {
-  QueryClient,
-  QueryClientProvider,
-} from "@tanstack/react-query";
 
 interface AppProvidersProps {
   children: ReactNode;
 }
 
-export function AppProviders({ children }: AppProvidersProps) {
-    useEffect(() => {
-    void useCartStore.persist.rehydrate();
+function CartAccountSync({ children }: { children: ReactNode }) {
+  const { data: user, isPending } = useCurrentUser();
+  const [hydrated, setHydrated] = useState(
+    () => useCartStore.persist.hasHydrated(),
+  );
+
+  useEffect(() => {
+    const unsubscribe = useCartStore.persist.onFinishHydration(() => {
+      setHydrated(true);
+    });
+
+    if (!useCartStore.persist.hasHydrated()) {
+      void useCartStore.persist.rehydrate();
+    }
+
+    return unsubscribe;
   }, []);
 
-const [queryClient] = useState(
+  useEffect(() => {
+    if (!hydrated || isPending) return;
+
+    const accountId = user?.role === "customer" ? user.id : null;
+    useCartStore.getState().switchAccount(accountId);
+  }, [hydrated, isPending, user?.id, user?.role]);
+
+  if (!hydrated || isPending) {
+    return (
+      <main className="flex min-h-screen items-center justify-center">
+        <p className="text-sm text-green-800">Preparing GreenBasket...</p>
+      </main>
+    );
+  }
+
+  return <>{children}</>;
+}
+
+export function AppProviders({ children }: AppProvidersProps) {
+  const [queryClient] = useState(
     () =>
       new QueryClient({
         defaultOptions: {
@@ -31,7 +61,7 @@ const [queryClient] = useState(
 
   return (
     <QueryClientProvider client={queryClient}>
-      {children}
+      <CartAccountSync>{children}</CartAccountSync>
     </QueryClientProvider>
   );
 }

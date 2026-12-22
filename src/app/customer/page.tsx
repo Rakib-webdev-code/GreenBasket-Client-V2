@@ -6,11 +6,14 @@ import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCurrentUser } from "@/features/auth/use-current-user";
 import { apiRequest } from "@/lib/api-client";
+import { MetricBars } from "@/components/ui/metric-bars";
 
 interface DashboardStats {
   totalOrders: number;
   activeOrders: number;
+  pendingOrders: number;
   deliveredOrders: number;
+  completedOrders: number;
   cancelledOrders: number;
   pendingPayments: number;
   totalSpent: number;
@@ -33,6 +36,7 @@ interface CustomerOrder {
   orderStatus: string;
   paymentMethod: "cod" | "sslcommerz";
   paymentStatus: string;
+  transactionId?: string | null;
   totalAmount: number;
   createdAt?: string;
 }
@@ -136,6 +140,19 @@ export default function CustomerDashboardPage() {
     },
   });
 
+  const retryPaymentMutation = useMutation({
+    mutationFn: async (orderId: string) => {
+      const response = await apiRequest<{ gatewayUrl: string }>("payments/sslcommerz/initiate", {
+        method: "POST",
+        body: JSON.stringify({ orderId }),
+      });
+      return response.data.gatewayUrl;
+    },
+    onSuccess: (gatewayUrl) => {
+      window.location.assign(gatewayUrl);
+    },
+  });
+
   if (userLoading || (!user && !userError)) {
     return (
       <main className="flex min-h-[65vh] items-center justify-center bg-[#fafbf7] p-6">
@@ -208,6 +225,11 @@ export default function CustomerDashboardPage() {
             Could not load dashboard statistics. Please refresh the page.
           </div>
         )}
+        {retryPaymentMutation.isError && (
+          <div role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+            {retryPaymentMutation.error.message}
+          </div>
+        )}
 
         <section className="mt-8 grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 xl:grid-cols-4">
           <StatCard
@@ -216,13 +238,13 @@ export default function CustomerDashboardPage() {
             detail="All orders placed"
           />
           <StatCard
-            title="Active orders"
-            value={statsQuery.isLoading ? "..." : String(stats?.activeOrders ?? 0)}
-            detail="Currently being processed"
+            title="Pending orders"
+            value={statsQuery.isLoading ? "..." : String(stats?.pendingOrders ?? 0)}
+            detail="Awaiting store confirmation"
           />
           <StatCard
-            title="Delivered"
-            value={statsQuery.isLoading ? "..." : String(stats?.deliveredOrders ?? 0)}
+            title="Completed orders"
+            value={statsQuery.isLoading ? "..." : String(stats?.completedOrders ?? 0)}
             detail="Successfully delivered"
           />
           <StatCard
@@ -242,6 +264,17 @@ export default function CustomerDashboardPage() {
             title="Cancelled orders"
             value={statsQuery.isLoading ? "..." : String(stats?.cancelledOrders ?? 0)}
             detail="Orders cancelled"
+          />
+        </section>
+
+        <section className="mt-5">
+          <MetricBars
+            title="Your order overview"
+            items={[
+              { label: "Pending", value: stats?.pendingOrders ?? 0, color: "amber" },
+              { label: "Completed", value: stats?.completedOrders ?? 0, color: "green" },
+              { label: "Cancelled", value: stats?.cancelledOrders ?? 0, color: "red" },
+            ]}
           />
         </section>
 
@@ -307,8 +340,13 @@ export default function CustomerDashboardPage() {
               {orders.map((order) => {
                 const canCancel =
                   order.orderStatus === "pending" &&
-                  order.paymentMethod === "cod" &&
-                  order.paymentStatus === "pending";
+                  order.paymentStatus === "pending" &&
+                  (order.paymentMethod === "cod" ||
+                    (order.paymentMethod === "sslcommerz" && !order.transactionId));
+                const canRetryPayment =
+                  order.paymentMethod === "sslcommerz" &&
+                  order.paymentStatus === "failed" &&
+                  order.orderStatus !== "cancelled";
 
                 return (
                   <article key={order._id} className="min-w-0 px-4 py-5 sm:px-7 sm:py-6">
@@ -369,6 +407,16 @@ export default function CustomerDashboardPage() {
                         </p>
                       </div>
 
+                      {canRetryPayment && (
+                        <button
+                          type="button"
+                          disabled={retryPaymentMutation.isPending}
+                          onClick={() => retryPaymentMutation.mutate(order._id)}
+                          className="rounded-lg bg-green-800 px-4 py-2 text-sm font-semibold text-white transition hover:bg-green-900 disabled:opacity-50"
+                        >
+                          {retryPaymentMutation.isPending ? "Connecting..." : "Retry payment"}
+                        </button>
+                      )}
                       {canCancel && (
                         <button
                           type="button"

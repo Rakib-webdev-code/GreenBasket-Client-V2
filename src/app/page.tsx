@@ -18,6 +18,7 @@ import { CategorySection } from "@/components/home/category-section";
 import { ProductSection } from "@/components/home/product-section";
 import type { Product } from "@/components/home/home-data";
 import { GroceryAssistant } from "@/components/ai/grocery-assistant";
+import { Reveal } from "@/components/ui/reveal";
 
 export default function Home() {
   const router = useRouter();
@@ -49,8 +50,31 @@ export default function Home() {
         tag: product.isFeatured ? "FEATURED" : "FRESH",
         rating: 0,
         image: product.images?.[0] ?? "",
+        storeName: typeof product.storeId === "object" ? product.storeId.name : "Partner store",
+        stock: product.stock,
+        isAvailable: product.isActive && product.stock > 0,
       }));
   }, [productsQuery.data?.products, activeCategory]);
+
+  const discountedProducts = useMemo<Product[]>(() => {
+    const apiProducts = productsQuery.data?.products ?? [];
+    return apiProducts
+      .filter((product) => product.isActive && product.stock > 0 && (product.compareAtPrice ?? 0) > product.price)
+      .map((product) => ({
+        id: product._id,
+        name: product.name,
+        category: product.categoryId?.name ?? "Grocery",
+        price: product.price,
+        unit: product.unit,
+        oldPrice: product.compareAtPrice ?? product.price,
+        tag: "SPECIAL OFFER",
+        rating: 0,
+        image: product.images?.[0] ?? "",
+        storeName: typeof product.storeId === "object" ? product.storeId.name : "Partner store",
+        stock: product.stock,
+        isAvailable: product.isActive && product.stock > 0,
+      }));
+  }, [productsQuery.data?.products]);
 
   const cartCount = Object.values(cart).reduce((sum, count) => sum + count, 0);
 
@@ -77,29 +101,31 @@ export default function Home() {
       />
 
       <HeroSection activeSlide={activeSlide} onSlideChange={setActiveSlide} />
-      <BenefitStrip />
-      <CategorySection onCategorySelect={setActiveCategory} />
+      <Reveal><BenefitStrip /></Reveal>
+      <Reveal><CategorySection onCategorySelect={setActiveCategory} /></Reveal>
 
-      <ProductSection
-        products={visibleProducts}
-        activeCategory={activeCategory}
-        onCategoryChange={setActiveCategory}
-        search={search}
-        onSearchChange={setSearch}
-        cart={cart}
-        onAddToCart={addToCart}
-        onClearFilters={() => {
-          setSearch("");
-          setActiveCategory("All");
-        }}
-        isLoading={productsQuery.isPending}
-        error={productsQuery.error instanceof Error ? productsQuery.error.message : null}
-      />
+      <Reveal>
+        <ProductSection
+          products={visibleProducts}
+          activeCategory={activeCategory}
+          onCategoryChange={setActiveCategory}
+          search={search}
+          onSearchChange={setSearch}
+          cart={cart}
+          onAddToCart={addToCart}
+          onClearFilters={() => {
+            setSearch("");
+            setActiveCategory("All");
+          }}
+          isLoading={productsQuery.isPending}
+          error={productsQuery.error instanceof Error ? productsQuery.error.message : null}
+        />
+      </Reveal>
 
-      <OfferSection />
-      <WhyChooseUsSection />
-      <CommunitySection />
-      <NewsletterSection />
+      <Reveal><OfferSection offers={discountedProducts} /></Reveal>
+      <Reveal><WhyChooseUsSection /></Reveal>
+      <Reveal><CommunitySection /></Reveal>
+      <Reveal><NewsletterSection /></Reveal>
       <SiteFooter />
       <GroceryAssistant />
 

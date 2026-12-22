@@ -24,6 +24,9 @@ export interface Product {
   tag: string;
   rating: number;
   image: string;
+  storeName?: string;
+  stock?: number;
+  isAvailable?: boolean;
 }
 
 export const slides: HeroSlide[] = [
