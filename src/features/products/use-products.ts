@@ -6,13 +6,13 @@ import type { ApiProduct, ProductCategory, ProductsResult } from "./product-type
 
 export const PRODUCTS_QUERY_KEY = ["products"] as const;
 
-export function useProducts(search = "", page = 1, categoryId = "", sort = "newest") {
+export function useProducts(search = "", page = 1, categoryId = "", sort = "newest", limit = 50) {
   return useQuery({
-    queryKey: [...PRODUCTS_QUERY_KEY, search, page, categoryId, sort],
+    queryKey: [...PRODUCTS_QUERY_KEY, search, page, categoryId, sort, limit],
     queryFn: async () => {
       const params = new URLSearchParams({
         page: String(page),
-        limit: "50",
+        limit: String(limit),
       });
 
       if (search.trim()) params.set("search", search.trim());

@@ -22,6 +22,7 @@ interface DashboardStats {
 interface OrderItem {
   productId: string;
   productName: string;
+  storeName?: string;
   image?: string;
   unit?: string;
   quantity: number;
@@ -176,7 +177,7 @@ export default function CustomerDashboardPage() {
 
   return (
     <main className="min-h-screen bg-[#fafbf7] px-4 py-10 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-7xl">
+      <div className="w-full">
         <header className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
           <div>
             <p className="text-sm font-semibold uppercase tracking-wider text-green-700">
@@ -231,7 +232,7 @@ export default function CustomerDashboardPage() {
           </div>
         )}
 
-        <section className="mt-8 grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 xl:grid-cols-4">
+        <section id="overview" className="mt-8 grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 xl:grid-cols-4">
           <StatCard
             title="Total orders"
             value={statsQuery.isLoading ? "..." : String(stats?.totalOrders ?? 0)}
@@ -278,7 +279,7 @@ export default function CustomerDashboardPage() {
           />
         </section>
 
-        <section className="mt-10 overflow-hidden rounded-2xl border border-[#e7ede5] bg-white shadow-sm">
+        <section id="orders" className="mt-10 overflow-hidden rounded-2xl border border-[#e7ede5] bg-white shadow-sm">
           <div className="flex flex-col gap-2 border-b border-gray-100 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-7">
             <div>
               <h2 className="text-xl font-bold text-gray-900">My orders</h2>
@@ -345,7 +346,8 @@ export default function CustomerDashboardPage() {
                     (order.paymentMethod === "sslcommerz" && !order.transactionId));
                 const canRetryPayment =
                   order.paymentMethod === "sslcommerz" &&
-                  order.paymentStatus === "failed" &&
+                  (order.paymentStatus === "failed" ||
+                    (order.paymentStatus === "pending" && Boolean(order.transactionId))) &&
                   order.orderStatus !== "cancelled";
 
                 return (
@@ -385,7 +387,7 @@ export default function CustomerDashboardPage() {
                               {item.productName}
                             </p>
                             <p className="mt-1 text-xs text-gray-500">
-                              {item.quantity} {item.unit || "unit"} {"\u00D7"} {money(item.unitPrice)}
+                              {item.storeName ? `${item.storeName} · ` : ""}{item.quantity} {item.unit || "unit"} {"\u00D7"} {money(item.unitPrice)}
                             </p>
                           </div>
                           <p className="shrink-0 font-semibold text-gray-800">

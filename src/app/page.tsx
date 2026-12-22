@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useCurrentUser } from "@/features/auth/use-current-user";
 import { useCartStore } from "@/features/cart/cart-store";
@@ -13,6 +13,7 @@ import { WhyChooseUsSection } from "@/components/home/why-choose-us-section";
 import { CommunitySection } from "@/components/home/community-section";
 import { NewsletterSection } from "@/components/home/newsletter-section";
 import { HeroSection } from "@/components/home/hero-section";
+import { slides } from "@/components/home/home-data";
 import { BenefitStrip } from "@/components/home/benefit-strip";
 import { CategorySection } from "@/components/home/category-section";
 import { ProductSection } from "@/components/home/product-section";
@@ -30,6 +31,15 @@ export default function Home() {
   const [activeCategory, setActiveCategory] = useState("All");
   const [search, setSearch] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = window.setTimeout(
+      () => setActiveSlide((index) => (index + 1) % slides.length),
+      6000,
+    );
+    return () => window.clearTimeout(timer);
+  }, [activeSlide]);
 
   const productsQuery = useProducts(search);
   const visibleProducts = useMemo<Product[]>(() => {

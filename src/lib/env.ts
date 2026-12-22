@@ -20,5 +20,5 @@ if (!parsedEnv.success) {
 
 export const clientEnv = parsedEnv.data;
 
-export const API_BASE_URL =
-  `${clientEnv.apiUrl.replace(/\/+$/, "")}/api/v1`;
+// Requests go through the Next.js rewrite in next.config.ts.
+export const API_BASE_URL = "/api/v1";

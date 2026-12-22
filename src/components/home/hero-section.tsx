@@ -26,9 +26,9 @@ export function HeroSection({ activeSlide, onSlideChange }: HeroSectionProps) {
             <div className="avatar-stack">
               <span>👩🏻</span><span>👨🏽</span><span>👩🏾</span>
             </div>
-            <div><strong>10,000+</strong><small>Happy customers</small></div>
+            <div><strong>Local stores</strong><small>Shop in one place</small></div>
             <span className="trust-divider" />
-            <div className="hero-rating"><strong>★★★★★</strong><small>4.9/5 customer rating</small></div>
+            <div className="hero-rating"><strong>Secure checkout</strong><small>COD or online payment</small></div>
           </div>
         </div>
       </div>

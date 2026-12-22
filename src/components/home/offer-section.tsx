@@ -42,7 +42,7 @@ export function OfferSection({ offers }: { offers: Product[] }) {
                       <span className="text-xs text-gray-500">/ {product.unit}</span>
                     </div>
                     <Link href={`/products/${encodeURIComponent(String(product.id))}`} className="mt-4 inline-flex w-full items-center justify-center rounded-xl bg-green-800 px-4 py-3 text-sm font-semibold text-white hover:bg-green-900">
-                      Shop this offer
+                      Shop Now
                     </Link>
                   </div>
                 </article>

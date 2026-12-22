@@ -27,7 +27,7 @@ export default function ProductsPage() {
   const [menuOpen, setMenuOpen] = useState(false);
 
   const categoriesQuery = useCategories();
-  const productsQuery = useProducts(search, page, categoryId, sort);
+  const productsQuery = useProducts(search, page, categoryId, sort, 12);
   const products = productsQuery.data?.products ?? [];
   const pagination = productsQuery.data?.pagination;
   const categories = categoriesQuery.data ?? [];
@@ -50,7 +50,7 @@ export default function ProductsPage() {
     <main className="min-h-screen bg-[#f8faf6]">
       <SiteHeader
         search={search}
-        onSearchChange={setSearch}
+        onSearchChange={(value) => { setSearch(value); setPage(1); }}
         cartCount={cartCount}
         menuOpen={menuOpen}
         onMenuToggle={() => setMenuOpen((value) => !value)}

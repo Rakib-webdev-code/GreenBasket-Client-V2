@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -147,6 +147,11 @@ export default function ManagerDashboard() {
   const [editingStore, setEditingStore] = useState(false);
   const [message, setMessage] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
+
+  // Navigate after render, never during it.
+  useEffect(() => {
+    if (!userLoading && !user) router.replace("/login?next=/manager");
+  }, [userLoading, user, router]);
 
   const storeQuery = useQuery({
     queryKey: ["manager", "store"],
@@ -351,7 +356,6 @@ export default function ManagerDashboard() {
   }
 
   if (!user) {
-    router.replace("/login?next=/manager");
     return <main className="p-8">Redirecting to login...</main>;
   }
 
@@ -394,7 +398,7 @@ export default function ManagerDashboard() {
 
   return (
     <main className="min-h-screen bg-[#f7f9f5] px-4 py-8 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-7xl">
+      <div className="w-full">
         <header className="mb-8 flex flex-wrap items-center justify-between gap-4 min-w-0">
           <div>
             <p className="text-sm font-semibold text-green-800">GREENBASKET / MANAGER</p>
@@ -491,7 +495,7 @@ export default function ManagerDashboard() {
 
             {store.status === "active" && (
               <>
-                <section className="mb-8">
+                <section id="overview" className="mb-8">
                   <div className="mb-4">
                     <h2 className="text-xl font-bold text-gray-900">Store overview</h2>
                     <p className="mt-1 text-sm text-gray-600">
@@ -554,7 +558,7 @@ export default function ManagerDashboard() {
                   )}
                 </section>
 
-                <section className="mb-8 overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-sm">
+                <section id="orders" className="mb-8 overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-sm">
                   <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 p-6 min-w-0">
                     <div>
                       <h2 className="text-xl font-bold text-gray-900">My store orders</h2>
@@ -617,7 +621,7 @@ export default function ManagerDashboard() {
                                   {currentStatus.replaceAll("_", " ")}
                                 </span>
                                 <span className="rounded-full bg-gray-100 px-3 py-1.5 font-semibold capitalize text-gray-700">
-                                  Payment: {order.paymentStatus}
+                                  Payment: {order.paymentStatus === "pending" ? "unpaid" : order.paymentStatus}
                                 </span>
                               </div>
                             </div>
@@ -677,7 +681,7 @@ export default function ManagerDashboard() {
               </>
             )}
 
-            <section className="mb-8 rounded-3xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
+            <section id="add-product" className="mb-8 rounded-3xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
               <h2 className="text-xl font-bold text-gray-900">{editingProductId ? "Edit product" : "Add a product"}</h2>
               <p className="mt-1 text-sm text-gray-600">Upload an image and enter the product details.</p>
               <form onSubmit={submitProduct} className="mt-6 grid gap-4 md:grid-cols-2 min-w-0">
@@ -747,7 +751,7 @@ export default function ManagerDashboard() {
               </form>
             </section>
 
-            <section className="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
+            <section id="products" className="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
               <div className="flex flex-wrap items-center justify-between gap-3 min-w-0">
                 <div>
                   <h2 className="text-xl font-bold text-gray-900">My products</h2>

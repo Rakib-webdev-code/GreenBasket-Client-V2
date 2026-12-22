@@ -4,7 +4,7 @@ import Image from "next/image";
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/api-client";
 import { useCartStore } from "@/features/cart/cart-store";
@@ -27,6 +27,7 @@ export function SiteHeader({
   onMenuToggle,
 }: SiteHeaderProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const queryClient = useQueryClient();
   const { data: user, isPending } = useCurrentUser();
   const [accountOpen, setAccountOpen] = useState(false);
@@ -73,9 +74,9 @@ export function SiteHeader({
           </Link>
 
           <nav className={`main-nav ${menuOpen ? "nav-open" : ""}`} aria-label="Main navigation">
-            <Link onClick={onMenuToggle} className="nav-link active" href="/">Home</Link>
+            <Link onClick={onMenuToggle} className={`nav-link ${pathname === "/" ? "active" : ""}`} href="/">Home</Link>
             <Link onClick={onMenuToggle} className="nav-link" href="/#categories">Categories</Link>
-            <Link onClick={onMenuToggle} className="nav-link" href="/products">Shop</Link>
+            <Link onClick={onMenuToggle} className={`nav-link ${pathname.startsWith("/products") ? "active" : ""}`} href="/products">Shop</Link>
             {!isPending && !user ? (
               <>
                 <Link onClick={onMenuToggle} className="nav-link" href="/login">Login</Link>
@@ -83,7 +84,7 @@ export function SiteHeader({
               </>
             ) : null}
             {user ? (
-              <Link onClick={onMenuToggle} className="nav-link" href={user.role === "admin" ? "/admin" : user.role === "store_manager" ? "/manager" : "/customer"}>
+              <Link onClick={onMenuToggle} className={`nav-link ${["/admin", "/manager", "/customer"].includes(pathname) ? "active" : ""}`} href={user.role === "admin" ? "/admin" : user.role === "store_manager" ? "/manager" : "/customer"}>
                 Dashboard
               </Link>
             ) : null}
@@ -98,6 +99,7 @@ export function SiteHeader({
                 value={search}
                 onChange={(event) => {
                   onSearchChange(event.target.value);
+                  if (window.location.pathname === "/products") return;
                   if (window.location.pathname !== "/") {
                     router.push("/#products");
                   } else {

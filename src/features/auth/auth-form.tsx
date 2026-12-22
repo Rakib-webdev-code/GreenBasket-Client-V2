@@ -78,6 +78,10 @@ export function AuthForm({ mode }: AuthFormProps) {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [role, setRole] = useState<"customer" | "store_manager">("customer");
+  const roleRef = useRef(role);
+  useEffect(() => {
+    roleRef.current = role;
+  }, [role]);
   const [image, setImage] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -185,7 +189,10 @@ export function AuthForm({ mode }: AuthFormProps) {
     mutationFn: (credential: string) =>
       apiRequest<AuthPayload>("auth/google", {
         method: "POST",
-        body: JSON.stringify({ credential }),
+        body: JSON.stringify({
+          credential,
+          ...(isRegister ? { role: roleRef.current } : {}),
+        }),
       }),
     onSuccess: (result) => finishAuthentication(result.data.user),
     onError: (error: Error) => {
@@ -308,7 +315,7 @@ export function AuthForm({ mode }: AuthFormProps) {
         <Script
           src="https://accounts.google.com/gsi/client"
           strategy="afterInteractive"
-          onLoad={() => setGoogleScriptReady(true)}
+          onReady={() => setGoogleScriptReady(true)}
           onError={() => setMessage("Google sign-in could not be loaded.")}
         />
       ) : null}
@@ -416,7 +423,7 @@ export function AuthForm({ mode }: AuthFormProps) {
 
             {isRegister && (
               <p className="mt-2 text-center text-xs text-[#89938a]">
-                Google sign-up creates a Customer account.
+                Google sign-up uses the account type selected below.
               </p>
             )}
 
