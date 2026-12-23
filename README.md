@@ -1,8 +1,53 @@
-# GreenBasket Client
+# 🛒 GreenBasket — Client
 
-Next.js App Router frontend for the GreenBasket Smart Grocery Marketplace & Delivery System.
+A smart grocery marketplace and delivery system where customers shop from local grocery stores, store managers run their stores, and admins oversee the platform.
 
-## Run locally
+**Live site:** https://green-basket-client-v2.vercel.app  
+**Live API:** https://green-basket-server-v2.vercel.app  
+**Client repository:** https://github.com/Rakib-webdev-code/GreenBasket-Client-V2  
+**Server repository:** https://github.com/Rakib-webdev-code/GreenBasket-Server-V2  
+
+## 🎯 Purpose
+
+To make grocery shopping quick for customers and give store owners one organised place to manage products, stock and orders.
+
+## ✨ Key Features
+
+**Customers**
+- Product search, category filter, sorting and pagination
+- Product details, cart and checkout with delivery address
+- Cash on Delivery or SSLCommerz (sandbox) payment
+- Order history, order cancellation and payment retry
+- AI grocery assistant powered by Google Gemini
+
+**Store Managers**
+- Store setup with admin approval
+- Add, edit and delete products with image upload
+- Order status management and store analytics
+
+**Admins**
+- Marketplace statistics and revenue
+- Store approval and manager activation
+- Payment transaction search and filters
+
+**General**
+- Email/password and Google login with role-based dashboards
+- Responsive layout with sidebar dashboards
+- Motion animations, loading skeletons, empty states and error pages
+
+## 📦 NPM Packages
+
+| Package | Use |
+| --- | --- |
+| next, react, react-dom | Application framework |
+| @tanstack/react-query | Server data fetching and caching |
+| zustand | Cart state |
+| zod | Validation |
+| motion | Animations |
+| tailwindcss, @tailwindcss/turbopack | Styling |
+| typescript, eslint, eslint-config-next | Type checking and linting |
+
+## 🚀 Run Locally
 
 ```bash
 npm install
@@ -10,24 +55,13 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Open `http://localhost:3000`.
+The app runs at http://localhost:3000 and needs the API server running.
 
-## Environment
+## 🔐 Environment Variables
 
-- `NEXT_PUBLIC_API_URL`: Express API origin, e.g. `http://localhost:5000`
-- `NEXT_PUBLIC_GOOGLE_CLIENT_ID`: Google Identity Services client ID
-- `NEXT_PUBLIC_DELIVERY_FEE_BDT`: delivery fee estimate, default `60`
-- `NEXT_PUBLIC_FREE_DELIVERY_THRESHOLD_BDT`: free delivery threshold, default `1500`
-
-Never put private keys, database credentials, Gemini keys, Cloudinary secrets, or SSLCommerz secrets in client environment variables.
-
-## Main routes
-
-- `/` — Home
-- `/products` — searchable, filterable, sortable and paginated shop
-- `/products/[id]` — authenticated product details
-- `/cart` and `/checkout` — customer cart and checkout
-- `/login`, `/register`, `/forgot-password`, `/reset-password` — authentication
-- `/customer`, `/manager`, `/admin` — role dashboards
-- `/profile` — profile management
-- `/payment/result` — payment result and server-verified status
+| Name | Description |
+| --- | --- |
+| NEXT_PUBLIC_API_URL | API origin, without `/api/v1` |
+| NEXT_PUBLIC_GOOGLE_CLIENT_ID | Google OAuth client ID |
+| NEXT_PUBLIC_DELIVERY_FEE_BDT | Delivery fee shown to customers |
+| NEXT_PUBLIC_FREE_DELIVERY_THRESHOLD_BDT | Order amount for free delivery |
