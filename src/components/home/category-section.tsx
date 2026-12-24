@@ -1,5 +1,6 @@
 "use client";
 
+import { CategoryImage } from "./category-image";
 import { Icon } from "@/components/ui/icon";
 import { categories } from "./home-data";
 
@@ -24,7 +25,9 @@ export function CategorySection({ onCategorySelect }: CategorySectionProps) {
               document.getElementById("products")?.scrollIntoView({ behavior: "smooth" });
             }}
           >
-            <span className="category-illustration" style={{ backgroundColor: category.color }}>{category.icon}</span>
+            <span className="category-illustration" style={{ backgroundColor: category.color }}>
+              <CategoryImage name={category.name} />
+            </span>
             <strong>{category.name}</strong>
             <small>{category.count}</small>
             <span className="category-arrow"><Icon name="arrow" size={16} /></span>

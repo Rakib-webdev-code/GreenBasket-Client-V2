@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/api-client";
 import { StoreManagement } from "./store-management";
+import { CouponManagement } from "./coupon-management";
 import { useCurrentUser } from "@/features/auth/use-current-user";
 import { MetricBars } from "@/components/ui/metric-bars";
 
@@ -591,6 +592,8 @@ export default function AdminDashboardPage() {
             </div>
           )}
         </section>
+        <CouponManagement />
+
         <div id="stores">
           <StoreManagement onChanged={() => { void overviewQuery.refetch(); }} />
         </div>

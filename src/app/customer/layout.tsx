@@ -5,6 +5,7 @@ import { DashboardShell } from "@/components/layout/dashboard-shell";
 const links = [
   { label: "Overview", href: "#overview" },
   { label: "My orders", href: "#orders" },
+  { label: "My wishlist", href: "/wishlist" },
   { label: "My cart", href: "/cart" },
   { label: "Shop", href: "/products" },
   { label: "Profile", href: "/profile" },

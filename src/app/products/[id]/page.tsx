@@ -7,6 +7,8 @@ import { useParams, useRouter } from "next/navigation";
 import { useCurrentUser } from "@/features/auth/use-current-user";
 import { useProduct } from "@/features/products/use-products";
 import { useCartStore } from "@/features/cart/cart-store";
+import { WishlistButton } from "@/features/wishlist/wishlist-button";
+import { ProductReviews } from "@/features/reviews/product-reviews";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
 
@@ -145,6 +147,8 @@ export default function ProductDetailsPage() {
                 </p>
               )}
 
+              <WishlistButton productId={product._id} />
+
               {added ? (
                 <Link href="/cart" className="mt-4 block text-center text-sm font-semibold text-green-800 hover:underline">
                   View cart ({cartCount} items)
@@ -153,6 +157,7 @@ export default function ProductDetailsPage() {
             </div>
           </div>
         )}
+        {product ? <ProductReviews productId={product._id} /> : null}
       </section>
       <SiteFooter />
     </main>

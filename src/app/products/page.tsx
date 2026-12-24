@@ -1,5 +1,6 @@
 "use client";
 
+import { WishlistButton } from "@/features/wishlist/wishlist-button";
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -209,7 +210,7 @@ export default function ProductsPage() {
                 {products.map((product) => (
                   <article
                     key={product._id}
-                    className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-md"
+                    className="relative overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-md"
                   >
                     <Link
                       href={`/products/${encodeURIComponent(product._id)}`}
@@ -236,6 +237,7 @@ export default function ProductsPage() {
                         </span>
                       ) : null}
                     </Link>
+                    <WishlistButton productId={product._id} variant="icon" />
 
                     <div className="p-3 md:p-4">
                       <p className="text-xs font-medium text-green-700">

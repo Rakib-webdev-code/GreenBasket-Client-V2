@@ -6,6 +6,7 @@ const links = [
   { label: "Overview", href: "#overview" },
   { label: "Order analytics", href: "#analytics" },
   { label: "Transactions", href: "#transactions" },
+  { label: "Coupons", href: "#coupons" },
   { label: "Stores", href: "#stores" },
   { label: "Managers", href: "#managers" },
   { label: "Profile", href: "/profile" },

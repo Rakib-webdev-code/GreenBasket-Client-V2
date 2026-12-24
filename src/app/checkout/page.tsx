@@ -46,6 +46,9 @@ export default function CheckoutPage() {
   const [customerName, setCustomerName] = useState("");
   const [contactNumber, setContactNumber] = useState("");
   const [address, setAddress] = useState("");
+  const [couponInput, setCouponInput] = useState("");
+  const [coupon, setCoupon] = useState<{ code: string; discount: number } | null>(null);
+  const [couponMessage, setCouponMessage] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cod");
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -199,6 +202,24 @@ export default function CheckoutPage() {
   );
   const estimatedDeliveryFee = subtotal - discountAmount >= clientEnv.freeDeliveryThresholdBdt ? 0 : clientEnv.deliveryFeeBdt;
 
+  async function applyCoupon() {
+    setCouponMessage("");
+    setCoupon(null);
+    try {
+      const result = await apiRequest<{ code: string; discount: number }>("coupons/validate", {
+        method: "POST",
+        body: JSON.stringify({
+          code: couponInput,
+          items: cartItems.map(({ productId, quantity }) => ({ productId, quantity })),
+        }),
+      });
+      setCoupon(result.data);
+      setCouponMessage(`Coupon ${result.data.code} applied.`);
+    } catch (err) {
+      setCouponMessage(err instanceof Error ? err.message : "Could not apply the coupon.");
+    }
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
@@ -233,6 +254,7 @@ export default function CheckoutPage() {
               quantity,
             })),
             paymentMethod,
+            couponCode: coupon?.code,
             deliveryAddress: { customerName, contactNumber, address },
           }),
         });
@@ -376,6 +398,17 @@ export default function CheckoutPage() {
               />
             </label>
 
+            {!createdOrder && (
+              <div>
+                <label htmlFor="coupon" className="mb-2 block text-sm font-medium">Coupon code (optional)</label>
+                <div className="flex gap-2">
+                  <input id="coupon" value={couponInput} maxLength={20} onChange={(event) => { setCouponInput(event.target.value.toUpperCase()); setCoupon(null); setCouponMessage(""); }} className="min-w-0 flex-1 rounded-xl border px-4 py-3 outline-none focus:border-green-600" placeholder="SAVE10" />
+                  <button type="button" onClick={() => void applyCoupon()} disabled={!couponInput.trim()} className="rounded-xl border border-green-700 px-5 font-semibold text-green-700 disabled:opacity-50">Apply</button>
+                </div>
+                {couponMessage && <p role="status" className={`mt-2 text-sm ${coupon ? "text-green-700" : "text-red-700"}`}>{couponMessage}</p>}
+              </div>
+            )}
+
             <fieldset disabled={!!createdOrder} className="space-y-3">
               <legend className="mb-3 font-semibold">Choose payment method</legend>
 
@@ -461,12 +494,15 @@ export default function CheckoutPage() {
             <div className="space-y-3 text-sm">
               <div className="flex justify-between"><span>Original subtotal</span><span>৳{subtotal.toFixed(2)}</span></div>
               <div className="flex justify-between text-green-700"><span>Discount</span><span>−৳{discountAmount.toFixed(2)}</span></div>
+              {coupon && !createdOrder && (
+                <div className="flex justify-between text-green-700"><span>Coupon {coupon.code}</span><span>−৳{coupon.discount.toFixed(2)}</span></div>
+              )}
               <div className="flex justify-between"><span>Estimated delivery</span><span>{estimatedDeliveryFee === 0 ? "Free" : `৳${estimatedDeliveryFee.toFixed(2)}`}</span></div>
             </div>
             <div className="my-4 border-t" />
             <div className="flex justify-between font-bold">
               <span>Estimated total</span>
-              <span>৳{(subtotal - discountAmount + estimatedDeliveryFee).toFixed(2)}</span>
+              <span>৳{(createdOrder ? createdOrder.totalAmount : subtotal - discountAmount - (coupon?.discount ?? 0) + estimatedDeliveryFee).toFixed(2)}</span>
             </div>
             {createdOrder ? (
               <p className="mt-3 rounded-lg bg-green-50 p-3 text-xs text-green-800">
