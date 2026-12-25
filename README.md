@@ -18,6 +18,9 @@ To make grocery shopping quick for customers and give store owners one organised
 - Product details, cart and checkout with delivery address
 - Cash on Delivery or SSLCommerz (sandbox) payment
 - Order history, order cancellation and payment retry
+- Wishlist with one-click save from the shop page
+- Coupon discounts at checkout
+- Product ratings and reviews from verified buyers
 - AI grocery assistant powered by Google Gemini
 
 **Store Managers**
@@ -29,10 +32,12 @@ To make grocery shopping quick for customers and give store owners one organised
 - Marketplace statistics and revenue
 - Store approval and manager activation
 - Payment transaction search and filters
+- Coupon creation with expiry date, minimum order and usage limit
 
 **General**
 - Email/password and Google login with role-based dashboards
 - Responsive layout with sidebar dashboards
+- Photo category cards on the home page
 - Motion animations, loading skeletons, empty states and error pages
 
 ## 📦 NPM Packages
