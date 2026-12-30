@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "r
 import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
+import { authClient, unwrap } from "@/lib/auth-client";
 import { apiRequest } from "@/lib/api-client";
 import { clientEnv } from "@/lib/env";
 import type { AuthPayload } from "./auth-types";
@@ -154,25 +155,25 @@ export function AuthForm({ mode }: AuthFormProps) {
       }
 
       if (isRegister) {
-        return apiRequest<AuthPayload>("auth/register", {
-          method: "POST",
-          body: JSON.stringify({
-            name,
-            email,
-            password,
-            ...(uploadedPhotoURL ? { photoURL: uploadedPhotoURL } : {}),
-            role,
-          }),
-        });
+        await unwrap(
+          authClient.signUp.email(
+            {
+              name,
+              email,
+              password,
+              ...(uploadedPhotoURL ? { image: uploadedPhotoURL } : {}),
+            },
+            { headers: { "x-gb-role": role } },
+          ),
+        );
+        return null;
       }
 
-      return apiRequest<AuthPayload>("auth/login", {
-        method: "POST",
-        body: JSON.stringify({ email, password }),
-      });
+      await unwrap(authClient.signIn.email({ email, password }));
+      return apiRequest<AuthPayload>("auth/me");
     },
     onSuccess: async (result) => {
-      if (isRegister) {
+      if (!result) {
         queryClient.setQueryData(AUTH_QUERY_KEY, null);
         router.replace("/login?registered=1");
         router.refresh();
@@ -186,14 +187,15 @@ export function AuthForm({ mode }: AuthFormProps) {
   });
 
   const { mutate: loginWithGoogle, isPending: isGooglePending } = useMutation({
-    mutationFn: (credential: string) =>
-      apiRequest<AuthPayload>("auth/google", {
-        method: "POST",
-        body: JSON.stringify({
-          credential,
-          ...(isRegister ? { role: roleRef.current } : {}),
-        }),
-      }),
+    mutationFn: async (credential: string) => {
+      await unwrap(
+        authClient.signIn.social(
+          { provider: "google", idToken: { token: credential } },
+          { headers: { "x-gb-role": isRegister ? roleRef.current : "customer" } },
+        ),
+      );
+      return apiRequest<AuthPayload>("auth/me");
+    },
     onSuccess: (result) => finishAuthentication(result.data.user),
     onError: (error: Error) => {
       setMessage(error.message || "Google sign-in failed. Please try again.");

@@ -35,7 +35,7 @@ To make grocery shopping quick for customers and give store owners one organised
 - Coupon creation with expiry date, minimum order and usage limit
 
 **General**
-- Email/password and Google login with role-based dashboards
+- Authentication with Better Auth (email/password, Google and password reset) with role-based dashboards
 - Responsive layout with sidebar dashboards
 - Photo category cards on the home page
 - Motion animations, loading skeletons, empty states and error pages
@@ -48,6 +48,7 @@ To make grocery shopping quick for customers and give store owners one organised
 | @tanstack/react-query | Server data fetching and caching |
 | zustand | Cart state |
 | zod | Validation |
+| better-auth | Authentication client |
 | motion | Animations |
 | tailwindcss, @tailwindcss/turbopack | Styling |
 | typescript, eslint, eslint-config-next | Type checking and linting |

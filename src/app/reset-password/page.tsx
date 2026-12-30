@@ -3,7 +3,7 @@
 import { FormEvent, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { apiRequest } from "@/lib/api-client";
+import { authClient, unwrap } from "@/lib/auth-client";
 import { SiteFooter } from "@/components/layout/site-footer";
 
 export default function ResetPasswordPage() {
@@ -30,11 +30,8 @@ export default function ResetPasswordPage() {
     }
     setSubmitting(true);
     try {
-      const response = await apiRequest<null>("auth/reset-password", {
-        method: "POST",
-        body: JSON.stringify({ token, password }),
-      });
-      setMessage(response.message || "Password updated. Please sign in.");
+      await unwrap(authClient.resetPassword({ newPassword: password, token }));
+      setMessage("Password updated successfully. Please sign in again.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not reset your password.");
     } finally {

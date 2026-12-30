@@ -11,19 +11,6 @@ async function fetchCurrentUser(): Promise<AuthUser | null> {
     const result = await apiRequest<AuthPayload>("auth/me");
     return result.data.user;
   } catch (error) {
-    if (!(error instanceof ApiError) || error.status !== 401) {
-      throw error;
-    }
-  }
-
-  try {
-    await apiRequest<AuthPayload>("auth/refresh", {
-      method: "POST",
-    });
-
-    const result = await apiRequest<AuthPayload>("auth/me");
-    return result.data.user;
-  } catch (error) {
     if (error instanceof ApiError && [401, 404].includes(error.status)) {
       return null;
     }

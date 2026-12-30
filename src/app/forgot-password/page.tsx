@@ -2,7 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import Link from "next/link";
-import { apiRequest } from "@/lib/api-client";
+import { authClient, unwrap } from "@/lib/auth-client";
 import { SiteFooter } from "@/components/layout/site-footer";
 
 export default function ForgotPasswordPage() {
@@ -17,11 +17,8 @@ export default function ForgotPasswordPage() {
     setMessage("");
     setSubmitting(true);
     try {
-      const response = await apiRequest<null>("auth/forgot-password", {
-        method: "POST",
-        body: JSON.stringify({ email }),
-      });
-      setMessage(response.message || "If an eligible account exists, a reset email has been sent.");
+      await unwrap(authClient.requestPasswordReset({ email }));
+      setMessage("If an eligible account exists, a reset email has been sent.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not request a password reset.");
     } finally {

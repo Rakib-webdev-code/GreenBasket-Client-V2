@@ -6,9 +6,9 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { apiRequest } from "@/lib/api-client";
 import { useCartStore } from "@/features/cart/cart-store";
 import { Icon } from "../ui/icon";
+import { authClient, unwrap } from "@/lib/auth-client";
 import { useCurrentUser, AUTH_QUERY_KEY } from "@/features/auth/use-current-user";
 
 interface SiteHeaderProps {
@@ -34,9 +34,7 @@ export function SiteHeader({
 
   const logoutMutation = useMutation({
     mutationFn: () =>
-      apiRequest<null>("auth/logout", {
-        method: "POST",
-      }),
+      unwrap(authClient.signOut()),
     onSettled: () => {
       useCartStore.getState().switchAccount(null);
       queryClient.setQueryData(AUTH_QUERY_KEY, null);
